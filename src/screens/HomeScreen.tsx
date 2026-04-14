@@ -1,25 +1,84 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { supabase } from '../services/supabase';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
+import { MainStackParamList } from '../navigation/types';
+import { supabase } from '../services/supabase';
 import AnimatedBackground from '../components/AnimatedBackground';
 import CardGrid from '../components/CardGrid';
 
 const TICKER = '⭐ 비밀편지 11장 도착!   🎮 로블록스 친구 3명 대기 중   🔥 이번주 트렌드 업데이트   📚 새 4컷 만화 공개!   ';
 const TICKER_DUR = 12000;
 
-function LvBadge() {
+function LvBadge({ level }: { level: number | null }) {
   return (
     <View style={badge.outer}>
-      <Text style={badge.text}>LV.1</Text>
+      <Text style={badge.text}>{level === null ? 'LV.?' : `LV.${level}`}</Text>
     </View>
   );
 }
 
+type Nav = StackNavigationProp<MainStackParamList>;
+
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
+  const navigation = useNavigation<Nav>();
   const tickerX = useRef(new Animated.Value(0)).current;
   const tickerWidth = TICKER.length * 7;
+  const [nickname, setNickname] = useState<string | null>(null);
+  const [level, setLevel]       = useState<number | null>(null);
+
+  // ── 웰컴 포인트 (최초 1회, 자동) ─────────────────────
+  useEffect(() => {
+    async function checkWelcome() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { data: welcomeRow } = await supabase
+        .from('point_history')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('action', 'welcome')
+        .maybeSingle();
+
+      if (!welcomeRow) {
+        const { data: prof } = await supabase
+          .from('profiles')
+          .select('points')
+          .eq('id', user.id)
+          .single();
+        await supabase.from('point_history').insert({
+          user_id: user.id,
+          action: 'welcome',
+          points: 50,
+        });
+        await supabase
+          .from('profiles')
+          .update({ points: (prof?.points ?? 0) + 50 })
+          .eq('id', user.id);
+      }
+    }
+    checkWelcome();
+  }, []);
+
+  // ── 프로필 ─────────────────────────────────────────────
+  useEffect(() => {
+    async function fetchProfile() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data } = await supabase
+        .from('profiles')
+        .select('nickname, level')
+        .eq('id', user.id)
+        .single();
+      if (data) {
+        setNickname(data.nickname ?? null);
+        setLevel(data.level ?? null);
+      }
+    }
+    fetchProfile();
+  }, []);
 
   useEffect(() => {
     const loop = Animated.loop(
@@ -44,18 +103,14 @@ export default function HomeScreen() {
 
         {/* 헤더 */}
         <View style={styles.header}>
-          <View style={styles.avatar}>
+          <TouchableOpacity style={styles.avatar} onPress={() => navigation.navigate('Profile')}>
             <Text style={styles.avatarEmoji}>🦉</Text>
-          </View>
+          </TouchableOpacity>
           <View style={styles.titleWrap}>
             <Text style={styles.titleMain}>MAKA</Text>
-            <Text style={styles.titleSub}>마카</Text>
+            <Text style={styles.titleSub}>{nickname ?? '마카'}</Text>
           </View>
-          <LvBadge />
-          {/* TODO: 개발 테스트용 로그아웃 버튼 — 출시 전 제거 */}
-          <TouchableOpacity style={devStyle.logoutBtn} onPress={() => supabase.auth.signOut()}>
-            <Text style={devStyle.logoutText}>🚪 로그아웃</Text>
-          </TouchableOpacity>
+          <LvBadge level={level} />
         </View>
 
         {/* 스크롤 */}
@@ -168,25 +223,3 @@ const badge = StyleSheet.create({
   },
 });
 
-// ⚠️ 개발 테스트용 스타일 — 출시 전 제거
-const devStyle = StyleSheet.create({
-  logoutBtn: {
-    marginLeft: 8,
-    backgroundColor: '#ff9800',
-    borderWidth: 2,
-    borderColor: '#000',
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    shadowColor: '#000',
-    shadowOffset: { width: 2, height: 2 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 3,
-  },
-  logoutText: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: '#000',
-  },
-});

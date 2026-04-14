@@ -72,3 +72,4 @@ export function TMIScreen()       { return <PlaceholderScreen title="오늘의 T
 export function FoodScreen()      { return <PlaceholderScreen title="맛집 & 먹거리" emoji="🍔" />; }
 export function MoneyTipScreen()  { return <PlaceholderScreen title="용돈 꿀팁"     emoji="💰" />; }
 export function MinecraftScreen() { return <PlaceholderScreen title="마인크래프트"  emoji="⛏️" />; }
+export function FriendsScreen()   { return <PlaceholderScreen title="친구"          emoji="👥" />; }

@@ -28,10 +28,10 @@ export default function CardGrid() {
 
       {/* Row 1: 4컷만화(flex:3) + 게임팁(flex:2) */}
       <View style={[styles.row, { height: 185 }]}>
-        <TouchableOpacity style={{ flex: 3 }} activeOpacity={0.85} onPress={() => navigation.navigate('Comic')}>
+        <TouchableOpacity style={{ flex: 3 }} activeOpacity={0.85} onPress={() => navigation.navigate('MangaList')}>
           <MangaCard num={1} title="4컷 만화"  emoji="📖" bgColor="#ff2d55" sfxText="번쩍!" />
         </TouchableOpacity>
-        <TouchableOpacity style={{ flex: 2 }} activeOpacity={0.85} onPress={() => navigation.navigate('GameTip')}>
+        <TouchableOpacity style={{ flex: 2 }} activeOpacity={0.85} onPress={() => navigation.navigate('GameTips')}>
           <MangaCard num={2} title="게임 팁"   emoji="🎮" bgColor="#00c853" sfxText="꿀팁!" />
         </TouchableOpacity>
       </View>
@@ -46,7 +46,7 @@ export default function CardGrid() {
       {/* Row 3: 트렌드패션 + 핫플/여행 */}
       <View style={[styles.row, { height: 180 }]}>
         <TouchableOpacity style={{ flex: 5 }} activeOpacity={0.85} onPress={() => navigation.navigate('Fashion')}>
-          <MangaCard num={4} title="트렌드 패션" emoji="👗" bgColor="#aa00ff" sfxText="핫해!" />
+          <MangaCard num={4} title="오늘 뭐 입었어?" emoji="👗" bgColor="#aa00ff" sfxText="핫해!" />
         </TouchableOpacity>
         <TouchableOpacity style={{ flex: 5 }} activeOpacity={0.85} onPress={() => navigation.navigate('Hotplace')}>
           <MangaCard num={5} title="핫플 & 여행" emoji="🗺️" bgColor="#ff6d00" sfxText="고고!" />

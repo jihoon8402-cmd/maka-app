@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { Session } from '@supabase/supabase-js';
@@ -13,10 +13,23 @@ import SignUpScreen from '../screens/auth/SignUpScreen';
 
 // Main 화면
 import HomeScreen from '../screens/HomeScreen';
+import ProfileScreen from '../screens/ProfileScreen';
+import MangaListScreen from '../screens/MangaListScreen';
+import MangaViewerScreen from '../screens/MangaViewerScreen';
+import GameTipsScreen from '../screens/GameTipsScreen';
+import GameTipDetailScreen from '../screens/GameTipDetailScreen';
+import GameTipWriteScreen from '../screens/GameTipWriteScreen';
+import FashionScreen from '../screens/FashionScreen';
+import FashionDetailScreen from '../screens/FashionDetailScreen';
+import FashionUploadScreen from '../screens/FashionUploadScreen';
+import WorryScreen from '../screens/WorryScreen';
+import WorryDetailScreen from '../screens/WorryDetailScreen';
+import WorryWriteScreen from '../screens/WorryWriteScreen';
 import {
-  ComicScreen, GameTipScreen, WorryScreen,
-  FashionScreen, HotplaceScreen, RobloxScreen,
+  ComicScreen, GameTipScreen,
+  HotplaceScreen, RobloxScreen,
   TMIScreen, FoodScreen, MoneyTipScreen, MinecraftScreen,
+  FriendsScreen,
 } from '../screens/PlaceholderScreens';
 
 const Auth = createStackNavigator<AuthStackParamList>();
@@ -35,16 +48,27 @@ function MainNavigator() {
   return (
     <Main.Navigator screenOptions={{ headerShown: false }}>
       <Main.Screen name="Home"      component={HomeScreen} />
+      <Main.Screen name="Profile"   component={ProfileScreen} />
       <Main.Screen name="Comic"     component={ComicScreen} />
+      <Main.Screen name="MangaList"   component={MangaListScreen} />
+      <Main.Screen name="MangaViewer" component={MangaViewerScreen} />
       <Main.Screen name="GameTip"   component={GameTipScreen} />
-      <Main.Screen name="Worry"     component={WorryScreen} />
-      <Main.Screen name="Fashion"   component={FashionScreen} />
+      <Main.Screen name="Worry"       component={WorryScreen} />
+      <Main.Screen name="WorryDetail" component={WorryDetailScreen} />
+      <Main.Screen name="WorryWrite"  component={WorryWriteScreen} />
+      <Main.Screen name="Fashion"       component={FashionScreen} />
+      <Main.Screen name="FashionDetail" component={FashionDetailScreen} />
+      <Main.Screen name="FashionUpload" component={FashionUploadScreen} />
       <Main.Screen name="Hotplace"  component={HotplaceScreen} />
       <Main.Screen name="Roblox"    component={RobloxScreen} />
       <Main.Screen name="TMI"       component={TMIScreen} />
       <Main.Screen name="Food"      component={FoodScreen} />
       <Main.Screen name="MoneyTip"  component={MoneyTipScreen} />
       <Main.Screen name="Minecraft" component={MinecraftScreen} />
+      <Main.Screen name="Friends"      component={FriendsScreen} />
+      <Main.Screen name="GameTips"     component={GameTipsScreen} />
+      <Main.Screen name="GameTipDetail" component={GameTipDetailScreen} />
+      <Main.Screen name="GameTipWrite" component={GameTipWriteScreen} />
     </Main.Navigator>
   );
 }
@@ -69,11 +93,12 @@ export default function AppNavigator() {
     return () => subscription.unsubscribe();
   }, []);
 
-  // 세션 확인 중 로딩 화면
+  // 세션 확인 중 스플래시 화면
   if (loading) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#e0fdf4', alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator size="large" color="#ff2d55" />
+      <View style={splash.root}>
+        <Text style={splash.title}>MAKA</Text>
+        <Text style={splash.sub}>마카</Text>
       </View>
     );
   }
@@ -84,3 +109,25 @@ export default function AppNavigator() {
     </NavigationContainer>
   );
 }
+
+const splash = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: '#e0fdf4',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  title: {
+    fontSize: 52,
+    fontWeight: '900',
+    color: '#000',
+    letterSpacing: 6,
+  },
+  sub: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#555',
+    letterSpacing: 4,
+  },
+});
