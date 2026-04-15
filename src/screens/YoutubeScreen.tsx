@@ -1,0 +1,206 @@
+import React, { useEffect, useState, useMemo } from 'react';
+import {
+  View, Text, StyleSheet, TouchableOpacity,
+  FlatList, Image, ScrollView, ActivityIndicator, Linking,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
+import { MainStackParamList } from '../navigation/types';
+import { supabase } from '../services/supabase';
+
+type Nav = StackNavigationProp<MainStackParamList>;
+
+const CATS = ['전체', '게임', '음악', '웃긴영상', '공부', '기타'] as const;
+type Cat = typeof CATS[number];
+
+const CAT_COLORS: Record<string, string> = {
+  '게임': '#ff7043', '음악': '#ba68c8', '웃긴영상': '#ffd54f',
+  '공부': '#4dd0e1', '기타': '#a5d6a7',
+};
+
+interface Video {
+  id: string; title: string; url: string;
+  thumbnail_url: string | null; category: string;
+  likes: number; created_at: string;
+}
+
+function VideoCard({ item, onPress }: { item: Video; onPress: () => void }) {
+  const catColor = CAT_COLORS[item.category] ?? '#ef9a9a';
+  return (
+    <TouchableOpacity style={styles.card} activeOpacity={0.88} onPress={onPress}>
+      {item.thumbnail_url ? (
+        <Image source={{ uri: item.thumbnail_url }} style={styles.thumb} resizeMode="cover" />
+      ) : (
+        <View style={[styles.thumb, styles.thumbPlaceholder]}>
+          <Text style={styles.thumbEmoji}>▶️</Text>
+        </View>
+      )}
+      <View style={styles.cardPlay}>
+        <Text style={styles.playIcon}>▶</Text>
+      </View>
+      <View style={styles.cardBody}>
+        <View style={styles.cardTop}>
+          <View style={[styles.catTag, { backgroundColor: catColor }]}>
+            <Text style={styles.catTagText}>{item.category}</Text>
+          </View>
+          <Text style={styles.likes}>❤️ {item.likes}</Text>
+        </View>
+        <Text style={styles.cardTitle} numberOfLines={2}>{item.title}</Text>
+      </View>
+    </TouchableOpacity>
+  );
+}
+
+export default function YoutubeScreen() {
+  const navigation = useNavigation<Nav>();
+  const [videos, setVideos]   = useState<Video[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError]     = useState<string | null>(null);
+  const [cat, setCat]         = useState<Cat>('전체');
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => { fetchVideos(); checkAdmin(); }, []);
+
+  async function checkAdmin() {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    const { data } = await supabase.from('profiles').select('is_admin').eq('id', user.id).single();
+    setIsAdmin(data?.is_admin === true);
+  }
+
+  async function fetchVideos() {
+    setLoading(true);
+    const { data, error: dbErr } = await supabase
+      .from('youtube_videos')
+      .select('id, title, url, thumbnail_url, category, likes, created_at')
+      .order('created_at', { ascending: false });
+    if (dbErr) setError(dbErr.message);
+    else setVideos((data ?? []) as Video[]);
+    setLoading(false);
+  }
+
+  const filtered = useMemo(() =>
+    cat === '전체' ? videos : videos.filter(v => v.category === cat), [videos, cat]);
+
+  async function openVideo(url: string) {
+    const canOpen = await Linking.canOpenURL(url);
+    if (canOpen) Linking.openURL(url);
+  }
+
+  return (
+    <View style={styles.root}>
+      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+            <Text style={styles.backText}>← 뒤로</Text>
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>▶️ 유튜브 추천</Text>
+          <View style={styles.headerRight} />
+        </View>
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}
+          style={styles.tabScroll} contentContainerStyle={styles.tabContent}>
+          {CATS.map(c => (
+            <TouchableOpacity key={c} style={[styles.tab, cat === c && styles.tabActive]}
+              activeOpacity={0.8} onPress={() => setCat(c)}>
+              <Text style={[styles.tabText, cat === c && styles.tabTextActive]}>{c}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+
+        {loading && <View style={styles.center}><ActivityIndicator size="large" color="#ff5252" /></View>}
+        {!loading && error && (
+          <View style={styles.center}>
+            <Text style={styles.stateEmoji}>😢</Text><Text style={styles.errorText}>{error}</Text>
+          </View>
+        )}
+        {!loading && !error && filtered.length === 0 && (
+          <View style={styles.center}>
+            <Text style={styles.stateEmoji}>▶️</Text>
+            <Text style={styles.emptyText}>아직 추천 영상이 없어요!</Text>
+          </View>
+        )}
+        {!loading && !error && filtered.length > 0 && (
+          <FlatList
+            data={filtered}
+            keyExtractor={i => i.id}
+            renderItem={({ item }) =>
+              <VideoCard item={item} onPress={() => openVideo(item.url)} />
+            }
+            contentContainerStyle={styles.list}
+            showsVerticalScrollIndicator={false}
+            onRefresh={fetchVideos} refreshing={loading}
+          />
+        )}
+
+        {isAdmin && (
+          <TouchableOpacity style={styles.fab} activeOpacity={0.85}
+            onPress={() => navigation.navigate('YoutubeWrite')}>
+            <Text style={styles.fabText}>＋</Text>
+          </TouchableOpacity>
+        )}
+      </SafeAreaView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: '#1a0a0a' },
+  safe: { flex: 1, backgroundColor: 'transparent' },
+  header: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderBottomWidth: 1.5, borderBottomColor: 'rgba(255,255,255,0.1)',
+    paddingHorizontal: 14, paddingVertical: 10,
+  },
+  backBtn: { width: 60 },
+  backText: { fontSize: 14, fontWeight: '900', color: '#ff5252' },
+  headerTitle: { fontSize: 17, fontWeight: '900', color: '#fff', letterSpacing: 0.3 },
+  headerRight: { width: 60 },
+  tabScroll: { maxHeight: 48, backgroundColor: 'rgba(255,255,255,0.04)',
+    borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
+  tabContent: { paddingHorizontal: 12, paddingVertical: 8, gap: 8, flexDirection: 'row', alignItems: 'center' },
+  tab: { paddingHorizontal: 14, paddingVertical: 5, borderRadius: 20,
+    borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.2)' },
+  tabActive: { backgroundColor: '#ff5252', borderColor: '#ff5252' },
+  tabText: { fontSize: 13, fontWeight: '700', color: '#ff8a80' },
+  tabTextActive: { color: '#fff' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
+  stateEmoji: { fontSize: 48 },
+  errorText: { fontSize: 13, fontWeight: '700', color: '#ff8a80' },
+  emptyText: { fontSize: 13, fontWeight: '700', color: '#5a2020' },
+  list: { paddingHorizontal: 12, paddingVertical: 12, paddingBottom: 90, gap: 14 },
+  card: {
+    backgroundColor: '#2a0a0a', borderRadius: 12,
+    borderWidth: 1, borderColor: 'rgba(255,82,82,0.2)', overflow: 'hidden',
+  },
+  thumb: { width: '100%', height: 200, backgroundColor: '#0d0000' },
+  thumbPlaceholder: { alignItems: 'center', justifyContent: 'center' },
+  thumbEmoji: { fontSize: 48 },
+  cardPlay: {
+    position: 'absolute', top: 0, left: 0, right: 0, height: 200,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  playIcon: {
+    fontSize: 40, color: 'rgba(255,255,255,0.8)',
+    textShadowColor: 'rgba(0,0,0,0.8)', textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 6,
+  },
+  cardBody: { padding: 12, gap: 6 },
+  cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  catTag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 5 },
+  catTagText: { fontSize: 10, fontWeight: '900', color: '#1a0a0a' },
+  likes: { fontSize: 12, fontWeight: '700', color: '#ff8a80' },
+  cardTitle: { fontSize: 14, fontWeight: '800', color: '#fff', lineHeight: 20 },
+  fab: {
+    position: 'absolute', bottom: 28, right: 22,
+    width: 52, height: 52, borderRadius: 26,
+    backgroundColor: '#ff1744', borderWidth: 2.5, borderColor: '#fff',
+    alignItems: 'center', justifyContent: 'center',
+    shadowColor: '#ff1744', shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.5, shadowRadius: 8, elevation: 6,
+  },
+  fabText: { fontSize: 26, fontWeight: '900', color: '#fff', lineHeight: 30 },
+});

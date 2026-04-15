@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -8,8 +8,18 @@ import { supabase } from '../services/supabase';
 import AnimatedBackground from '../components/AnimatedBackground';
 import CardGrid from '../components/CardGrid';
 
-const TICKER = '⭐ 비밀편지 11장 도착!   🎮 로블록스 친구 3명 대기 중   🔥 이번주 트렌드 업데이트   📚 새 4컷 만화 공개!   ';
-const TICKER_DUR = 12000;
+interface TickerSeg { text: string; color: string }
+interface TopUser   { nickname: string; level: number }
+
+const STATIC_SEGS: TickerSeg[] = [
+  { text: '⭐ 비밀편지 11장 도착!   ',        color: '#333333' },
+  { text: '🎮 게임 친구 3명 대기 중   ',       color: '#333333' },
+  { text: '🔥 이번주 트렌드 업데이트   ',      color: '#333333' },
+  { text: '📚 새 4컷 만화 공개!   ',           color: '#333333' },
+];
+const MEDALS       = ['🏆', '🥈', '🥉'];
+const MEDAL_COLORS = ['#FFD700', '#C0C0C0', '#CD7F32'];
+const RANK_LABELS  = ['1위', '2위', '3위'];
 
 function LvBadge({ level }: { level: number | null }) {
   return (
@@ -24,10 +34,12 @@ type Nav = StackNavigationProp<MainStackParamList>;
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
-  const tickerX = useRef(new Animated.Value(0)).current;
-  const tickerWidth = TICKER.length * 7;
+  const tickerX          = useRef(new Animated.Value(0)).current;
+  const tickerCycleWidth = useRef(0);
+  const tickerAnim       = useRef<{ stop: () => void } | null>(null);
   const [nickname, setNickname] = useState<string | null>(null);
   const [level, setLevel]       = useState<number | null>(null);
+  const [top3, setTop3]         = useState<TopUser[]>([]);
 
   // ── 웰컴 포인트 (최초 1회, 자동) ─────────────────────
   useEffect(() => {
@@ -80,17 +92,60 @@ export default function HomeScreen() {
     fetchProfile();
   }, []);
 
+  // TOP3 조회
   useEffect(() => {
-    const loop = Animated.loop(
+    async function fetchTop3() {
+      const { data } = await supabase
+        .from('profiles')
+        .select('nickname, level, points')
+        .order('points', { ascending: false })
+        .limit(3);
+      setTop3((data ?? []) as TopUser[]);
+    }
+    fetchTop3();
+  }, []);
+
+  // 마퀴 세그먼트: 정적 내용 + TOP3 인터리브
+  const tickerSegs: TickerSeg[] = useMemo(() => {
+    const rankSegs: TickerSeg[] = top3.map((u, i) => ({
+      text:  `${MEDALS[i]} ${RANK_LABELS[i]} ${u.nickname} LV.${u.level}   `,
+      color: MEDAL_COLORS[i],
+    }));
+    // STATIC_SEGS 사이에 rankSegs를 한 개씩 끼워 넣음
+    const result: TickerSeg[] = [];
+    STATIC_SEGS.forEach((s, i) => {
+      result.push(s);
+      if (rankSegs[i]) result.push(rankSegs[i]);
+    });
+    return result;
+  }, [top3]);
+
+  function startTicker(cycleWidth: number) {
+    tickerAnim.current?.stop();
+    tickerX.setValue(0);
+    const duration = Math.max(10000, cycleWidth * 14); // ~70 px/s
+    tickerAnim.current = Animated.loop(
       Animated.timing(tickerX, {
-        toValue: -tickerWidth,
-        duration: TICKER_DUR,
+        toValue: -cycleWidth,
+        duration,
         easing: Easing.linear,
         useNativeDriver: true,
       }),
     );
-    loop.start();
-    return () => loop.stop();
+    tickerAnim.current.start();
+  }
+
+  // tickerSegs가 바뀔 때마다 추정 너비로 즉시 시작
+  // (onLayout이 정확한 너비로 재보정)
+  useEffect(() => {
+    const approxWidth = tickerSegs.reduce((s, seg) => s + seg.text.length * 8, 0);
+    tickerCycleWidth.current = 0; // onLayout 재트리거 허용
+    if (approxWidth > 0) startTicker(approxWidth);
+  }, [tickerSegs]);
+
+  // 언마운트 시 정리
+  useEffect(() => {
+    return () => { tickerAnim.current?.stop(); };
   }, []);
 
   return (
@@ -98,8 +153,8 @@ export default function HomeScreen() {
       {/* 배경: 전체화면 (SafeAreaView 밖) */}
       <AnimatedBackground />
 
-      {/* 콘텐츠: SafeAreaView로 안전 영역만 */}
-      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      {/* 콘텐츠: top만 SafeArea — bottom은 ticker가 직접 처리 */}
+      <SafeAreaView style={styles.safe} edges={['top']}>
 
         {/* 헤더 */}
         <View style={styles.header}>
@@ -122,14 +177,28 @@ export default function HomeScreen() {
           <CardGrid />
         </ScrollView>
 
-        {/* 마퀴 */}
-        <View style={styles.ticker}>
-          <Animated.Text
-            style={[styles.tickerText, { transform: [{ translateX: tickerX }] }]}
-            numberOfLines={1}
+        {/* 마퀴 — 하단 Safe Area 포함 (최소 34pt 확보) */}
+        <View style={[styles.ticker, { paddingBottom: Math.max(insets.bottom, 34) }]}>
+          <Animated.View
+            style={{ flexDirection: 'row', transform: [{ translateX: tickerX }] }}
+            onLayout={e => {
+              const w = e.nativeEvent.layout.width;
+              const half = Math.round(w / 2);
+              if (half > 0 && half !== tickerCycleWidth.current) {
+                tickerCycleWidth.current = half;
+                startTicker(half);
+              }
+            }}
           >
-            {TICKER.repeat(4)}
-          </Animated.Text>
+            {/* 세그먼트를 2번 반복해 끊김 없는 루프 구현 */}
+            {[0, 1].flatMap(rep =>
+              tickerSegs.map((seg, i) => (
+                <Text key={`${rep}-${i}`} style={[styles.tickerText, { color: seg.color }]}>
+                  {seg.text}
+                </Text>
+              ))
+            )}
+          </Animated.View>
         </View>
 
       </SafeAreaView>
@@ -193,13 +262,12 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.75)',
     borderTopWidth: 1.5,
     borderTopColor: 'rgba(0,0,0,0.15)',
-    paddingVertical: 7,
+    paddingTop: 7,
     overflow: 'hidden',
   },
   tickerText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#333333',
     letterSpacing: 0.3,
   } as any,
 });

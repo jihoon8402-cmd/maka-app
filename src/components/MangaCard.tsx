@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, ViewStyle, ImageBackground } from 'react-native';
+import { View, Text, StyleSheet, ViewStyle } from 'react-native';
 
 interface Props {
   num: number;
@@ -8,24 +8,32 @@ interface Props {
   bgColor: string;
   sfxText?: string;
   style?: ViewStyle;
+  emojiSize?: number;
+  titleSize?: number;
 }
 
-export default function MangaCard({ num, title, emoji, bgColor, sfxText, style }: Props) {
+export default function MangaCard({
+  num, title, emoji, bgColor, sfxText, style,
+  emojiSize = 52,
+  titleSize = 12,
+}: Props) {
   return (
     <View style={[styles.outer, style]}>
       <View style={[styles.inner, { backgroundColor: bgColor }]}>
 
-        {/* 전체 배경 - 이모지 크게 중앙 배치 (나중에 Image로 교체) */}
+        {/* 배경 이모지 */}
         <View style={styles.bgArea}>
-          <Text style={styles.bgEmoji}>{emoji}</Text>
+          <Text style={[styles.bgEmoji, { fontSize: emojiSize }]}>{emoji}</Text>
         </View>
 
-        {/* 하단 그라데이션 효과 (검정 오버레이) */}
+        {/* 하단 그라데이션 오버레이 */}
         <View style={styles.overlay} />
 
-        {/* 하단 텍스트 영역 */}
+        {/* 하단 텍스트 */}
         <View style={styles.bottom}>
-          <Text style={styles.title} numberOfLines={1}>{title}</Text>
+          <Text style={[styles.title, { fontSize: titleSize }]} numberOfLines={2}>
+            {title}
+          </Text>
         </View>
 
         {/* 효과음 뱃지 */}
@@ -69,7 +77,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   bgEmoji: {
-    fontSize: 52,
     opacity: 0.9,
   },
   overlay: {
@@ -77,7 +84,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    height: 60,
+    height: 65,
     backgroundColor: 'rgba(0,0,0,0.55)',
   },
   bottom: {
@@ -88,10 +95,10 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   title: {
-    fontSize: 12,
     fontWeight: '900',
     color: '#FFFFFF',
     letterSpacing: 0.3,
+    lineHeight: undefined,
     textShadowColor: 'rgba(0,0,0,0.8)',
     textShadowOffset: { width: 1, height: 1 },
     textShadowRadius: 3,

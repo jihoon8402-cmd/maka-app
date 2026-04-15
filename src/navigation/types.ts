@@ -26,6 +26,17 @@ export type MainStackParamList = {
   FashionUpload: undefined;
   WorryDetail: { id: string };
   WorryWrite: undefined;
+  HotplaceDetail: { id: string };
+  BookReview: undefined;
+  BookReviewDetail: { id: string };
+  BookReviewWrite: undefined;
+  HoneyTip: undefined;
+  TipDetail: { id: string };
+  TipWrite: undefined;
+  YoutubePick: undefined;
+  YoutubeWrite: undefined;
+  GameFriendDetail: { id: string };
+  GameFriendWrite: undefined;
 };
 
 // CardGrid 하위 호환용

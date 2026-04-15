@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity,
   ActivityIndicator, ScrollView,
@@ -15,6 +15,37 @@ interface Profile {
   birth_date: string | null;
   level: number;
   points: number;
+}
+
+// ── 내가 쓴 글 ──────────────────────────────────────────
+const POST_TABS = ['전체', '고민', 'TMI', '독후감', '게임친구', '꿀팁'] as const;
+type PostTab = typeof POST_TABS[number];
+
+const TAB_TYPE: Record<PostTab, string | null> = {
+  '전체': null, '고민': 'worry', 'TMI': 'tmi',
+  '독후감': 'book_review', '게임친구': 'game_friend', '꿀팁': 'tip',
+};
+
+const TYPE_COLOR: Record<string, string> = {
+  worry: '#ff9800', tmi: '#9c27b0', book_review: '#4caf50',
+  game_friend: '#2196f3', tip: '#00bcd4',
+};
+
+const TYPE_LABEL: Record<string, string> = {
+  worry: '고민', tmi: 'TMI', book_review: '독후감', game_friend: '게임친구', tip: '꿀팁',
+};
+
+interface MyPost {
+  id: string;
+  type: 'worry' | 'tmi' | 'book_review' | 'game_friend' | 'tip';
+  title: string;
+  likes: number;
+  created_at: string;
+}
+
+function formatPostDate(iso: string) {
+  const d = new Date(iso);
+  return `${d.getMonth() + 1}.${d.getDate()}`;
 }
 
 function getTodayStr(): string {
@@ -115,6 +146,9 @@ export default function ProfileScreen() {
   const [attendedDays, setAttendedDays]   = useState<Set<number>>(new Set());
   const [attendLoading, setAttendLoading] = useState(false);
   const [showCalendar, setShowCalendar]   = useState(false);
+  const [postTab, setPostTab]             = useState<PostTab>('전체');
+  const [myPosts, setMyPosts]             = useState<MyPost[]>([]);
+  const [postsLoading, setPostsLoading]   = useState(false);
 
   useEffect(() => {
     async function fetchProfile() {
@@ -144,6 +178,9 @@ export default function ProfileScreen() {
         const days = new Set<number>((rows ?? []).map(r => new Date(r.created_at).getDate()));
         setAttendedDays(days);
         setAttendedToday(days.has(now.getDate()));
+
+        // 내가 쓴 글 조회
+        fetchMyPosts(user.id);
       } catch (e: any) {
         setError(e.message ?? '알 수 없는 오류');
       } finally {
@@ -205,6 +242,46 @@ export default function ProfileScreen() {
       setAttendLoading(false);
     }
   }
+
+  async function fetchMyPosts(uid: string) {
+    setPostsLoading(true);
+    try {
+      const [worryRes, tmiRes, bookRes, gameRes, tipRes] = await Promise.all([
+        supabase.from('worries').select('id, title, likes, created_at').eq('author_id', uid).order('created_at', { ascending: false }),
+        supabase.from('tmis').select('id, content, created_at').eq('author_id', uid).order('created_at', { ascending: false }),
+        supabase.from('book_reviews').select('id, book_title, likes, created_at').eq('author_id', uid).order('created_at', { ascending: false }),
+        supabase.from('game_friends').select('id, title, created_at').eq('author_id', uid).order('created_at', { ascending: false }),
+        supabase.from('tips').select('id, title, likes, created_at').eq('author_id', uid).order('created_at', { ascending: false }),
+      ]);
+      const all: MyPost[] = [
+        ...(worryRes.data ?? []).map((r: any) => ({ id: r.id, type: 'worry'       as const, title: r.title     ?? '(제목 없음)', likes: r.likes ?? 0, created_at: r.created_at })),
+        ...(tmiRes.data   ?? []).map((r: any) => ({ id: r.id, type: 'tmi'         as const, title: r.content   ?? '',            likes: 0,             created_at: r.created_at })),
+        ...(bookRes.data  ?? []).map((r: any) => ({ id: r.id, type: 'book_review' as const, title: r.book_title ?? '(제목 없음)', likes: r.likes ?? 0, created_at: r.created_at })),
+        ...(gameRes.data  ?? []).map((r: any) => ({ id: r.id, type: 'game_friend' as const, title: r.title     ?? '(제목 없음)', likes: 0,             created_at: r.created_at })),
+        ...(tipRes.data   ?? []).map((r: any) => ({ id: r.id, type: 'tip'         as const, title: r.title     ?? '(제목 없음)', likes: r.likes ?? 0, created_at: r.created_at })),
+      ];
+      all.sort((a, b) => b.created_at.localeCompare(a.created_at));
+      setMyPosts(all);
+    } finally {
+      setPostsLoading(false);
+    }
+  }
+
+  function navigateToPost(post: MyPost) {
+    switch (post.type) {
+      case 'worry':       navigation.navigate('WorryDetail',      { id: post.id }); break;
+      case 'tmi':         navigation.navigate('TMI'); break;
+      case 'book_review': navigation.navigate('BookReviewDetail', { id: post.id }); break;
+      case 'game_friend': navigation.navigate('GameFriendDetail', { id: post.id }); break;
+      case 'tip':         navigation.navigate('TipDetail',        { id: post.id }); break;
+    }
+  }
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const filteredPosts = useMemo(() => {
+    const type = TAB_TYPE[postTab];
+    return type ? myPosts.filter(p => p.type === type) : myPosts;
+  }, [myPosts, postTab]);
 
   return (
     <View style={styles.root}>
@@ -318,6 +395,66 @@ export default function ProfileScreen() {
               >
                 <Text style={styles.friendsBtnText}>👥 친구 관리</Text>
               </TouchableOpacity>
+
+              {/* ── 내가 쓴 글 ─────────────────────────────── */}
+              <View style={styles.myPostsSection}>
+                <Text style={styles.myPostsTitle}>✏️ 내가 쓴 글</Text>
+
+                {/* 탭 */}
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={styles.postTabScroll}
+                  contentContainerStyle={styles.postTabContent}
+                >
+                  {POST_TABS.map(tab => (
+                    <TouchableOpacity
+                      key={tab}
+                      style={[styles.postTab, postTab === tab && styles.postTabActive]}
+                      activeOpacity={0.8}
+                      onPress={() => setPostTab(tab)}
+                    >
+                      <Text style={[styles.postTabText, postTab === tab && styles.postTabTextActive]}>
+                        {tab}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+
+                {/* 목록 */}
+                {postsLoading && (
+                  <View style={styles.postsCenter}>
+                    <ActivityIndicator size="small" color="#ff2d55" />
+                  </View>
+                )}
+                {!postsLoading && filteredPosts.length === 0 && (
+                  <View style={styles.postsCenter}>
+                    <Text style={styles.postsEmptyText}>아직 쓴 글이 없어요</Text>
+                  </View>
+                )}
+                {!postsLoading && filteredPosts.map(post => (
+                  <TouchableOpacity
+                    key={`${post.type}-${post.id}`}
+                    style={styles.postItem}
+                    activeOpacity={0.8}
+                    onPress={() => navigateToPost(post)}
+                  >
+                    <View style={styles.postItemLeft}>
+                      <View style={[styles.postTypeBadge, { backgroundColor: TYPE_COLOR[post.type] }]}>
+                        <Text style={styles.postTypeText}>{TYPE_LABEL[post.type]}</Text>
+                      </View>
+                      <Text style={styles.postItemTitle} numberOfLines={1}>{post.title}</Text>
+                    </View>
+                    <View style={styles.postItemMeta}>
+                      <Text style={styles.postMetaDate}>{formatPostDate(post.created_at)}</Text>
+                      {post.likes > 0 && (
+                        <Text style={styles.postMetaLikes}>❤️ {post.likes}</Text>
+                      )}
+                      <Text style={styles.postMetaArrow}>›</Text>
+                    </View>
+                  </TouchableOpacity>
+                ))}
+              </View>
             </>
           )}
 
@@ -663,6 +800,124 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: '#00c853',
+  },
+
+  /* 내가 쓴 글 */
+  myPostsSection: {
+    backgroundColor: 'rgba(255,255,255,0.85)',
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: '#000',
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 3,
+  },
+  myPostsTitle: {
+    fontSize: 15,
+    fontWeight: '900',
+    color: '#000',
+    letterSpacing: 0.5,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 10,
+  },
+  postTabScroll: {
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(0,0,0,0.08)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(0,0,0,0.08)',
+  },
+  postTabContent: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    gap: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  postTab: {
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: 'rgba(0,0,0,0.15)',
+  },
+  postTabActive: {
+    backgroundColor: '#ff2d55',
+    borderColor: '#ff2d55',
+  },
+  postTabText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#666',
+  },
+  postTabTextActive: {
+    color: '#fff',
+  },
+  postsCenter: {
+    alignItems: 'center',
+    paddingVertical: 24,
+  },
+  postsEmptyText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#aaa',
+  },
+  postItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(0,0,0,0.06)',
+  },
+  postItemLeft: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginRight: 8,
+  },
+  postTypeBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 5,
+    flexShrink: 0,
+  },
+  postTypeText: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: '#fff',
+  },
+  postItemTitle: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#111',
+  },
+  postItemMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 0,
+  },
+  postMetaDate: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#999',
+  },
+  postMetaLikes: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#e53935',
+  },
+  postMetaArrow: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#bbb',
   },
 
   /* 로그아웃 — 우측 하단 고정 */
