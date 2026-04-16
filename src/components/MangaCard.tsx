@@ -1,11 +1,11 @@
 import React from 'react';
-import { View, Text, StyleSheet, ViewStyle } from 'react-native';
+import { View, Text, StyleSheet, ViewStyle, ImageBackground } from 'react-native';
 
 interface Props {
-  num: number;
   title: string;
-  emoji: string;
+  emoji?: string;
   bgColor: string;
+  bgImage?: string;
   sfxText?: string;
   style?: ViewStyle;
   emojiSize?: number;
@@ -13,42 +13,54 @@ interface Props {
 }
 
 export default function MangaCard({
-  num, title, emoji, bgColor, sfxText, style,
+  title, emoji, bgColor, bgImage, sfxText, style,
   emojiSize = 52,
   titleSize = 12,
 }: Props) {
-  return (
-    <View style={[styles.outer, style]}>
-      <View style={[styles.inner, { backgroundColor: bgColor }]}>
-
-        {/* 배경 이모지 */}
+  const content = (
+    <>
+      {/* 배경 이모지 */}
+      {!!emoji && (
         <View style={styles.bgArea}>
           <Text style={[styles.bgEmoji, { fontSize: emojiSize }]}>{emoji}</Text>
         </View>
+      )}
 
-        {/* 하단 그라데이션 오버레이 */}
-        <View style={styles.overlay} />
+      {/* 하단 오버레이 */}
+      <View style={styles.overlay} />
 
-        {/* 하단 텍스트 */}
-        <View style={styles.bottom}>
-          <Text style={[styles.title, { fontSize: titleSize }]} numberOfLines={2}>
-            {title}
-          </Text>
-        </View>
-
-        {/* 효과음 뱃지 */}
-        {sfxText && (
-          <View style={styles.sfx}>
-            <Text style={styles.sfxText}>{sfxText}</Text>
-          </View>
-        )}
-
-        {/* 번호 뱃지 */}
-        <View style={styles.numBadge}>
-          <Text style={styles.numText}>{num}</Text>
-        </View>
-
+      {/* 하단 텍스트 */}
+      <View style={styles.bottom}>
+        <Text style={[styles.title, { fontSize: titleSize }]} numberOfLines={2}>
+          {title}
+        </Text>
       </View>
+
+      {/* 태그 — 우상단 */}
+      {sfxText && (
+        <View style={styles.sfx}>
+          <Text style={styles.sfxText}>{sfxText}</Text>
+        </View>
+      )}
+    </>
+  );
+
+  return (
+    <View style={[styles.outer, style]}>
+      {bgImage ? (
+        <ImageBackground
+          source={{ uri: bgImage }}
+          resizeMode="cover"
+          style={styles.inner}
+          imageStyle={{ borderRadius: 7 }}
+        >
+          {content}
+        </ImageBackground>
+      ) : (
+        <View style={[styles.inner, { backgroundColor: bgColor }]}>
+          {content}
+        </View>
+      )}
     </View>
   );
 }
@@ -85,7 +97,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 65,
-    backgroundColor: 'rgba(0,0,0,0.55)',
+    backgroundColor: 'rgba(0,0,0,0.4)',
   },
   bottom: {
     position: 'absolute',
@@ -98,7 +110,6 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     color: '#FFFFFF',
     letterSpacing: 0.3,
-    lineHeight: undefined,
     textShadowColor: 'rgba(0,0,0,0.8)',
     textShadowOffset: { width: 1, height: 1 },
     textShadowRadius: 3,
@@ -108,8 +119,8 @@ const styles = StyleSheet.create({
     top: 8,
     right: 8,
     backgroundColor: '#FFE600',
-    paddingHorizontal: 5,
-    paddingVertical: 2,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
     borderWidth: 1.5,
     borderColor: '#000000',
   },
@@ -118,19 +129,5 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     fontStyle: 'italic',
     color: '#000000',
-  },
-  numBadge: {
-    position: 'absolute',
-    top: 8,
-    left: 8,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  numText: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: '#FFFFFF',
   },
 });

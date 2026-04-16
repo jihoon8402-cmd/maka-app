@@ -13,6 +13,17 @@ import AnimatedBackground from '../components/AnimatedBackground';
 type Nav   = StackNavigationProp<MainStackParamList>;
 type Route = RouteProp<MainStackParamList, 'GameTipDetail'>;
 
+const GAME_TAG_COLORS: Record<string, string> = {
+  '마인크래프트': '#4caf50',
+  '브롤스타즈':   '#ff9800',
+  '로블록스':     '#e53935',
+  '포트나이트':   '#5c6bc0',
+  '기타':         '#7986cb',
+};
+function gameTagColor(name: string): string {
+  return GAME_TAG_COLORS[name] ?? '#7986cb';
+}
+
 const SCREEN_WIDTH = Dimensions.get('window').width;
 
 interface GameTipDetail {
@@ -77,7 +88,7 @@ export default function GameTipDetailScreen() {
 
   return (
     <View style={styles.root}>
-      <AnimatedBackground bgColor="#1a1a2e" textColor="#4a9eff" />
+      <AnimatedBackground bgColor="#f0f4ff" textColor="#c5d0e8" />
 
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
 
@@ -116,7 +127,7 @@ export default function GameTipDetailScreen() {
             >
               {/* 제목 영역 */}
               <View style={styles.titleSection}>
-                <View style={styles.gameTag}>
+                <View style={[styles.gameTag, { backgroundColor: gameTagColor(tip.game_name) }]}>
                   <Text style={styles.gameTagText}>{tip.game_name}</Text>
                 </View>
                 <Text style={styles.title}>{tip.title}</Text>
@@ -171,7 +182,7 @@ export default function GameTipDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#1a1a2e' },
+  root: { flex: 1, backgroundColor: '#f0f4ff' },
   safe: { flex: 1, backgroundColor: 'transparent' },
 
   /* 헤더 */
@@ -179,22 +190,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(255,255,255,0.07)',
-    borderBottomWidth: 1.5,
-    borderBottomColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: '#5c6bc0',
+    borderBottomWidth: 0,
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
   backBtn: { width: 60 },
-  backText: { fontSize: 14, fontWeight: '900', color: '#4a9eff' },
+  backText: { fontSize: 14, fontWeight: '900', color: '#ffffff' },
   headerTitle: { flex: 1, fontSize: 16, fontWeight: '900', color: '#ffffff', textAlign: 'center' },
   headerRight: { width: 60 },
 
   /* 상태 */
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  loadingText: { fontSize: 14, fontWeight: '700', color: '#aac4ff' },
+  loadingText: { fontSize: 14, fontWeight: '700', color: '#5c6bc0' },
   errorEmoji: { fontSize: 48 },
-  errorText: { fontSize: 14, fontWeight: '700', color: '#ff6b8a', textAlign: 'center' },
+  errorText: { fontSize: 14, fontWeight: '700', color: '#e53935', textAlign: 'center' },
 
   /* 스크롤 */
   scroll: { flex: 1 },
@@ -206,27 +216,28 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
     backgroundColor: '#ffffff',
     gap: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#dde3f0',
   },
   gameTag: {
-    backgroundColor: '#00c853',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 6,
     alignSelf: 'flex-start',
   },
   gameTagText: { fontSize: 12, fontWeight: '900', color: '#fff' },
-  title: { fontSize: 20, fontWeight: '900', color: '#1a1a2e', lineHeight: 28 },
+  title: { fontSize: 20, fontWeight: '900', color: '#2c3060', lineHeight: 28 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  metaText: { fontSize: 12, fontWeight: '600', color: '#4a5a7a' },
-  metaDot: { fontSize: 12, color: '#b0bcd4' },
+  metaText: { fontSize: 12, fontWeight: '600', color: '#6672a0' },
+  metaDot: { fontSize: 12, color: '#c0c8e0' },
 
-  divider: { height: 1.5, backgroundColor: 'rgba(26,26,46,0.08)' },
+  divider: { height: 1.5, backgroundColor: '#dde3f0' },
 
   /* 이미지 */
   image: {
     width: SCREEN_WIDTH,
     height: SCREEN_WIDTH * 0.6,
-    backgroundColor: '#0d0d1f',
+    backgroundColor: '#dde3f0',
   },
 
   /* 본문 */
@@ -234,7 +245,7 @@ const styles = StyleSheet.create({
   content: {
     fontSize: 15,
     fontWeight: '500',
-    color: '#1a1a2e',
+    color: '#2c3060',
     lineHeight: 24,
   },
 
@@ -251,15 +262,15 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 32,
     borderWidth: 2,
-    borderColor: '#4a9eff',
-    shadowColor: '#4a9eff',
+    borderColor: '#5c6bc0',
+    shadowColor: '#5c6bc0',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
+    shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 4,
   },
   likeBtnActive: { backgroundColor: '#ffe4ec', borderColor: '#ff2d55' },
   likeEmoji: { fontSize: 22 },
-  likeText: { fontSize: 16, fontWeight: '900', color: '#1a1a2e' },
+  likeText: { fontSize: 16, fontWeight: '900', color: '#2c3060' },
   likeTextActive: { color: '#ff2d55' },
 });

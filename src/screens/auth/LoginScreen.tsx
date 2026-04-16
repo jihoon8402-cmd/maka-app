@@ -4,6 +4,7 @@ import {
   StyleSheet, KeyboardAvoidingView, Platform,
   ActivityIndicator, ScrollView,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -44,8 +45,13 @@ export default function LoginScreen() {
   }
 
   return (
-    <View style={styles.root}>
-      <AnimatedBackground />
+    <LinearGradient
+      colors={['#e0fdf4', '#b2dfdb']}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 0, y: 1 }}
+      style={styles.root}
+    >
+      <AnimatedBackground bgColor="transparent" />
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -119,12 +125,12 @@ export default function LoginScreen() {
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
-    </View>
+    </LinearGradient>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#e0fdf4' },
+  root: { flex: 1 },
   safe: { flex: 1, backgroundColor: 'transparent' },
   kav: { flex: 1 },
   scroll: {
@@ -135,7 +141,7 @@ const styles = StyleSheet.create({
   },
   logoWrap: { alignItems: 'center', marginBottom: 32 },
   logoText: {
-    fontSize: 48,
+    fontSize: 64,
     fontWeight: '900',
     fontStyle: 'italic',
     color: '#000',

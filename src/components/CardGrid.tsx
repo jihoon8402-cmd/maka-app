@@ -82,13 +82,15 @@ export default function CardGrid() {
       <View style={[styles.row, { height: 220 }]}>
         <TouchableOpacity style={{ flex: 2 }} activeOpacity={0.85} onPress={() => navigation.navigate('MangaList')}>
           <MangaCard
-            num={1} title="4컷 만화" emoji="📖" bgColor="#ff2d55" sfxText="번쩍!"
+            title="4컷 만화" bgColor="#ff2d55" sfxText="번쩍!"
+            bgImage="https://wynyfoinomfyxlbuwdid.supabase.co/storage/v1/object/public/card-images/Gemini_Generated_Image_4rakqn4rakqn4rak.png"
             emojiSize={SZ.twoThird.emoji} titleSize={SZ.twoThird.title}
           />
         </TouchableOpacity>
         <TouchableOpacity style={{ flex: 1 }} activeOpacity={0.85} onPress={() => navigation.navigate('GameTips')}>
           <MangaCard
-            num={2} title="게임 팁" emoji="🎮" bgColor="#00c853" sfxText="꿀팁!"
+            title="게임 팁" bgColor="#00c853" sfxText="꿀팁!"
+            bgImage="https://wynyfoinomfyxlbuwdid.supabase.co/storage/v1/object/public/card-images/Gemini_Generated_Image_ti9dsmti9dsmti9d.png"
             emojiSize={SZ.third.emoji} titleSize={SZ.third.title}
           />
         </TouchableOpacity>
@@ -98,7 +100,8 @@ export default function CardGrid() {
       <View style={[styles.row, { height: 160 }]}>
         <TouchableOpacity style={{ flex: 1 }} activeOpacity={0.85} onPress={() => navigation.navigate('Worry')}>
           <MangaCard
-            num={3} title="고민 털어놓기" emoji="💬" bgColor="#0091ea" sfxText="익명!"
+            title="고민 털어놓기" bgColor="#0091ea" sfxText="익명!"
+            bgImage="https://wynyfoinomfyxlbuwdid.supabase.co/storage/v1/object/public/card-images/Gemini_Generated_Image_vx08pvvx08pvvx08.png"
             emojiSize={SZ.wide.emoji} titleSize={SZ.wide.title}
           />
         </TouchableOpacity>
@@ -111,13 +114,15 @@ export default function CardGrid() {
       <View style={[styles.row, { height: 190 }]}>
         <TouchableOpacity style={{ flex: 1 }} activeOpacity={0.85} onPress={() => navigation.navigate('Fashion')}>
           <MangaCard
-            num={4} title="오늘 뭐 입었어?" emoji="👗" bgColor="#aa00ff" sfxText="핫해!"
+            title="오늘 뭐 입었어?" bgColor="#aa00ff" sfxText="핫해!"
+            bgImage="https://wynyfoinomfyxlbuwdid.supabase.co/storage/v1/object/public/card-images/Gemini_Generated_Image_r6qxmar6qxmar6qx.png"
             emojiSize={SZ.half.emoji} titleSize={SZ.half.title}
           />
         </TouchableOpacity>
         <TouchableOpacity style={{ flex: 1 }} activeOpacity={0.85} onPress={() => navigation.navigate('Roblox')}>
           <MangaCard
-            num={5} title="게임 친구 구하기" emoji="🎯" bgColor="#e53935"
+            title="게임 친구 구하기" bgColor="#e53935"
+            bgImage="https://wynyfoinomfyxlbuwdid.supabase.co/storage/v1/object/public/card-images/Gemini_Generated_Image_g1zsvfg1zsvfg1zs.png"
             emojiSize={SZ.half.emoji} titleSize={SZ.half.title}
           />
         </TouchableOpacity>
@@ -127,13 +132,15 @@ export default function CardGrid() {
       <View style={[styles.row, { height: 210 }]}>
         <TouchableOpacity style={{ flex: 2 }} activeOpacity={0.85} onPress={() => navigation.navigate('Hotplace')}>
           <MangaCard
-            num={6} title="가볼까?" emoji="🗺️" bgColor="#ff6d00" sfxText="고고!"
+            title="가볼까?" bgColor="#ff6d00" sfxText="고고!"
+            bgImage="https://wynyfoinomfyxlbuwdid.supabase.co/storage/v1/object/public/card-images/Gemini_Generated_Image_3gdax3gdax3gdax3.png"
             emojiSize={SZ.twoFifth.emoji} titleSize={SZ.twoFifth.title}
           />
         </TouchableOpacity>
         <TouchableOpacity style={{ flex: 3 }} activeOpacity={0.85} onPress={() => navigation.navigate('TMI')}>
           <MangaCard
-            num={7} title="오늘의 TMI" emoji="🤫" bgColor="#6a1b9a"
+            title="오늘의 TMI" bgColor="#6a1b9a"
+            bgImage="https://wynyfoinomfyxlbuwdid.supabase.co/storage/v1/object/public/card-images/Gemini_Generated_Image_owe8liowe8liowe8.png"
             emojiSize={SZ.threeFifth.emoji} titleSize={SZ.threeFifth.title}
           />
         </TouchableOpacity>
@@ -149,13 +156,15 @@ export default function CardGrid() {
       <View style={[styles.row, { height: 210 }]}>
         <TouchableOpacity style={{ flex: 3 }} activeOpacity={0.85} onPress={() => navigation.navigate('BookReview')}>
           <MangaCard
-            num={8} title="독후감 & 책" emoji="📚" bgColor="#2e7d32"
+            title="독후감 & 책" bgColor="#2e7d32"
+            bgImage="https://wynyfoinomfyxlbuwdid.supabase.co/storage/v1/object/public/card-images/Gemini_Generated_Image_78em8078em8078em.png"
             emojiSize={SZ.threeFifth.emoji} titleSize={SZ.threeFifth.title}
           />
         </TouchableOpacity>
         <TouchableOpacity style={{ flex: 2 }} activeOpacity={0.85} onPress={() => navigation.navigate('HoneyTip')}>
           <MangaCard
-            num={9} title="흔한 꿀팁" emoji="🍯" bgColor="#f57f17"
+            title="흔한 꿀팁" bgColor="#f57f17"
+            bgImage="https://wynyfoinomfyxlbuwdid.supabase.co/storage/v1/object/public/card-images/Gemini_Generated_Image_oab02ooab02ooab0.png"
             emojiSize={SZ.twoFifth.emoji} titleSize={SZ.twoFifth.title}
           />
         </TouchableOpacity>
@@ -165,7 +174,8 @@ export default function CardGrid() {
       <View style={[styles.row, { height: 160 }]}>
         <TouchableOpacity style={{ flex: 1 }} activeOpacity={0.85} onPress={() => navigation.navigate('YoutubePick')}>
           <MangaCard
-            num={10} title="유튜브 추천" emoji="▶️" bgColor="#c62828" sfxText="HOT!"
+            title="유튜브 추천" bgColor="#c62828" sfxText="HOT!"
+            bgImage="https://wynyfoinomfyxlbuwdid.supabase.co/storage/v1/object/public/card-images/Gemini_Generated_Image_bfxibpbfxibpbfxi.png"
             emojiSize={SZ.wide.emoji} titleSize={SZ.wide.title}
           />
         </TouchableOpacity>
@@ -184,48 +194,46 @@ const styles = StyleSheet.create({
 
   /* 광고 공통 */
   adBadge: {
-    backgroundColor: '#bdbdbd',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
+    backgroundColor: '#c8c8c8',
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 3,
   },
-  adBadgeText: { fontSize: 10, fontWeight: '900', color: '#fff' },
-  adEmoji:     { fontSize: 24 },
-  adTitle:     { fontSize: 13, fontWeight: '700', color: '#555' },
+  adBadgeText: { fontSize: 9, fontWeight: '700', color: '#fff' },
+  adEmoji:     { fontSize: 16 },
+  adTitle:     { fontSize: 11, fontWeight: '600', color: '#888' },
 
   /* 광고 슬롯 1 — 와이드 */
   adWide: {
-    height: 80,
+    height: 60,
     borderRadius: 9,
-    borderWidth: 2.5,
-    borderColor: '#000',
-    borderStyle: 'dashed',
-    backgroundColor: 'rgba(255,255,255,0.7)',
+    borderWidth: 1,
+    borderColor: '#ddd',
+    backgroundColor: '#f0f0f0',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
+    gap: 8,
     paddingHorizontal: 16,
   },
   adDesc: {
-    fontSize: 10,
-    color: '#999',
+    fontSize: 9,
+    color: '#bbb',
     position: 'absolute',
-    bottom: 8,
-    right: 12,
+    bottom: 6,
+    right: 10,
   },
 
   /* 광고 슬롯 2+3 — 하프 */
   adHalf: {
     flex: 1,
     borderRadius: 9,
-    borderWidth: 2.5,
-    borderColor: '#000',
-    borderStyle: 'dashed',
-    backgroundColor: 'rgba(255,255,255,0.7)',
+    borderWidth: 1,
+    borderColor: '#ddd',
+    backgroundColor: '#f0f0f0',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 4,
     paddingHorizontal: 8,
   },
 

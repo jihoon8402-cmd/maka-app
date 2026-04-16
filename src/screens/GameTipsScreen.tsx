@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity,
-  FlatList, TextInput, ActivityIndicator,
+  FlatList, TextInput, ActivityIndicator, ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -11,6 +11,20 @@ import { supabase } from '../services/supabase';
 import AnimatedBackground from '../components/AnimatedBackground';
 
 type Nav = StackNavigationProp<MainStackParamList>;
+
+const TABS = ['전체', '마인크래프트', '브롤스타즈', '로블록스', '포트나이트', '기타'] as const;
+type Tab = typeof TABS[number];
+
+const GAME_TAG_COLORS: Record<string, string> = {
+  '마인크래프트': '#4caf50',
+  '브롤스타즈':   '#ff9800',
+  '로블록스':     '#e53935',
+  '포트나이트':   '#5c6bc0',
+  '기타':         '#7986cb',
+};
+function gameTagColor(name: string): string {
+  return GAME_TAG_COLORS[name] ?? '#7986cb';
+}
 
 interface GameTip {
   id: string;
@@ -31,7 +45,7 @@ function TipItem({ item, onPress }: { item: GameTip; onPress: () => void }) {
   return (
     <TouchableOpacity style={styles.item} activeOpacity={0.85} onPress={onPress}>
       <View style={styles.itemTop}>
-        <View style={styles.gameTag}>
+        <View style={[styles.gameTag, { backgroundColor: gameTagColor(item.game_name) }]}>
           <Text style={styles.gameTagText}>{item.game_name}</Text>
         </View>
       </View>
@@ -56,6 +70,7 @@ export default function GameTipsScreen() {
   const [error, setError]     = useState<string | null>(null);
   const [search, setSearch]   = useState('');
   const [isAdmin, setIsAdmin] = useState(false);
+  const [activeTab, setActiveTab] = useState<Tab>('전체');
 
   useEffect(() => {
     fetchTips();
@@ -86,16 +101,22 @@ export default function GameTipsScreen() {
   }
 
   const filtered = useMemo(() => {
+    let result = tips;
+    if (activeTab !== '전체') {
+      result = result.filter(t => t.game_name === activeTab);
+    }
     const q = search.trim().toLowerCase();
-    if (!q) return tips;
-    return tips.filter(
-      t => t.title.toLowerCase().includes(q) || t.game_name.toLowerCase().includes(q),
-    );
-  }, [tips, search]);
+    if (q) {
+      result = result.filter(
+        t => t.title.toLowerCase().includes(q) || t.game_name.toLowerCase().includes(q),
+      );
+    }
+    return result;
+  }, [tips, search, activeTab]);
 
   return (
     <View style={styles.root}>
-      <AnimatedBackground bgColor="#1a1a2e" textColor="#4a9eff" />
+      <AnimatedBackground bgColor="#f0f4ff" textColor="#c5d0e8" />
 
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
 
@@ -119,6 +140,27 @@ export default function GameTipsScreen() {
             returnKeyType="search"
           />
         </View>
+
+        {/* 카테고리 탭 */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.tabBar}
+          contentContainerStyle={styles.tabBarContent}
+        >
+          {TABS.map(tab => (
+            <TouchableOpacity
+              key={tab}
+              style={[styles.tab, activeTab === tab && styles.tabActive]}
+              onPress={() => setActiveTab(tab)}
+              activeOpacity={0.75}
+            >
+              <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>
+                {tab}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
 
         {/* 로딩 */}
         {loading && (
@@ -182,7 +224,7 @@ export default function GameTipsScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#1a1a2e' },
+  root: { flex: 1, backgroundColor: '#f0f4ff' },
   safe: { flex: 1, backgroundColor: 'transparent' },
 
   /* 헤더 */
@@ -190,14 +232,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'rgba(255,255,255,0.07)',
-    borderBottomWidth: 1.5,
-    borderBottomColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: '#5c6bc0',
+    borderBottomWidth: 0,
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
   backBtn: { width: 60 },
-  backText: { fontSize: 14, fontWeight: '900', color: '#4a9eff' },
+  backText: { fontSize: 14, fontWeight: '900', color: '#ffffff' },
   headerTitle: { fontSize: 18, fontWeight: '900', color: '#ffffff', letterSpacing: 0.5 },
   headerRight: { width: 60 },
 
@@ -205,54 +246,94 @@ const styles = StyleSheet.create({
   searchWrap: {
     paddingHorizontal: 14,
     paddingVertical: 10,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: '#edf0fa',
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.08)',
+    borderBottomColor: '#dde3f0',
   },
   searchInput: {
     height: 40,
     backgroundColor: '#ffffff',
     borderRadius: 20,
     borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.2)',
+    borderColor: '#dde3f0',
     paddingHorizontal: 16,
     fontSize: 14,
     fontWeight: '600',
-    color: '#1a1a2e',
+    color: '#2c3060',
+  },
+
+  /* 카테고리 탭 */
+  tabBar: {
+    backgroundColor: '#e3e9f7',
+    borderBottomWidth: 1,
+    borderBottomColor: '#dde3f0',
+    flexGrow: 0,
+  },
+  tabBarContent: {
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 8,
+  },
+  tab: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: '#c8d0e8',
+    backgroundColor: '#ffffff',
+  },
+  tabActive: {
+    backgroundColor: '#5c6bc0',
+    borderColor: '#5c6bc0',
+  },
+  tabText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#8892b0',
+  },
+  tabTextActive: {
+    color: '#ffffff',
   },
 
   /* 상태 */
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  loadingText: { fontSize: 14, fontWeight: '700', color: '#aac4ff' },
+  loadingText: { fontSize: 14, fontWeight: '700', color: '#5c6bc0' },
   stateEmoji: { fontSize: 48 },
-  errorText: { fontSize: 14, fontWeight: '700', color: '#ff6b8a', textAlign: 'center' },
-  emptyText: { fontSize: 14, fontWeight: '700', color: '#7a8bb0' },
+  errorText: { fontSize: 14, fontWeight: '700', color: '#e53935', textAlign: 'center' },
+  emptyText: { fontSize: 14, fontWeight: '700', color: '#8892b0' },
 
   /* 목록 */
-  list: { paddingVertical: 8, paddingBottom: 80 },
-  separator: { height: 1, backgroundColor: 'rgba(255,255,255,0.06)', marginHorizontal: 14 },
+  list: { paddingVertical: 8, paddingHorizontal: 12, paddingBottom: 80, gap: 8 },
+  separator: { height: 0 },
 
   /* 아이템 */
   item: {
     backgroundColor: '#ffffff',
     paddingHorizontal: 14,
-    paddingVertical: 8,
-    gap: 3,
+    paddingVertical: 10,
+    gap: 4,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#dde3f0',
+    shadowColor: '#8892b0',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.15,
+    shadowRadius: 3,
+    elevation: 2,
   },
   itemTop: { flexDirection: 'row' },
   gameTag: {
-    backgroundColor: '#00c853',
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 5,
     alignSelf: 'flex-start',
   },
   gameTagText: { fontSize: 10, fontWeight: '900', color: '#fff' },
-  itemTitle: { fontSize: 13, fontWeight: '800', color: '#1a1a2e', lineHeight: 18 },
+  itemTitle: { fontSize: 13, fontWeight: '800', color: '#2c3060', lineHeight: 18 },
   itemMeta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  metaText: { fontSize: 10, fontWeight: '600', color: '#4a5a7a' },
-  metaDot: { fontSize: 10, color: '#b0bcd4' },
-  metaDate: { fontSize: 10, fontWeight: '600', color: '#7a8bb0' },
+  metaText: { fontSize: 10, fontWeight: '600', color: '#6672a0' },
+  metaDot: { fontSize: 10, color: '#c0c8e0' },
+  metaDate: { fontSize: 10, fontWeight: '600', color: '#8892b0' },
 
   /* FAB */
   fab: {
@@ -262,14 +343,14 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: '#4a9eff',
+    backgroundColor: '#5c6bc0',
     borderWidth: 2.5,
     borderColor: '#ffffff',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#4a9eff',
+    shadowColor: '#5c6bc0',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.5,
+    shadowOpacity: 0.4,
     shadowRadius: 8,
     elevation: 6,
   },
