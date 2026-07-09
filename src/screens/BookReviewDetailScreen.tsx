@@ -9,6 +9,7 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
+import { showReportDialog } from '../utils/report';
 
 type Nav   = StackNavigationProp<MainStackParamList>;
 type Route = RouteProp<MainStackParamList, 'BookReviewDetail'>;
@@ -17,11 +18,11 @@ interface Review {
   id: string; book_title: string; rating: number;
   one_line: string | null; content: string;
   likes: number; created_at: string;
-  profiles: { nickname: string } | null;
+  profiles: { nickname: string }[];
 }
 interface Comment {
   id: string; content: string; created_at: string;
-  profiles: { nickname: string } | null;
+  profiles: { nickname: string }[];
 }
 
 function formatDate(iso: string) {
@@ -69,8 +70,14 @@ export default function BookReviewDetailScreen() {
 
   async function handleLike() {
     if (!review || liked) return;
-    setLiked(true); setLikeCount(c => c + 1);
-    await supabase.from('book_reviews').update({ likes: likeCount + 1 }).eq('id', review.id);
+    setLiked(true);
+    setLikeCount(c => c + 1);
+    const { data } = await supabase.rpc('increment_counter', { p_table: 'book_reviews', p_id: review.id });
+    if (data?.value != null) setLikeCount(data.value);
+  }
+
+  function handleReport() {
+    if (review) showReportDialog('book_review', review.id);
   }
 
   async function submitComment() {
@@ -93,7 +100,9 @@ export default function BookReviewDetailScreen() {
             <Text style={styles.backText}>← 뒤로</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle} numberOfLines={1}>독후감 &amp; 책</Text>
-          <View style={styles.headerRight} />
+          <TouchableOpacity onPress={handleReport} style={styles.headerRight}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: '#5a7a56', textAlign: 'right' }}>신고</Text>
+          </TouchableOpacity>
         </View>
 
         {loading && <View style={styles.center}><ActivityIndicator size="large" color="#66bb6a" /></View>}
@@ -110,7 +119,7 @@ export default function BookReviewDetailScreen() {
                   <Text style={styles.oneLine}>"{review.one_line}"</Text>
                 ) : null}
                 <View style={styles.metaRow}>
-                  <Text style={styles.metaText}>{review.profiles?.nickname ?? '익명'}</Text>
+                  <Text style={styles.metaText}>{review.profiles[0]?.nickname ?? '익명'}</Text>
                   <Text style={styles.metaDot}>·</Text>
                   <Text style={styles.metaText}>{formatDate(review.created_at)}</Text>
                 </View>
@@ -138,7 +147,7 @@ export default function BookReviewDetailScreen() {
                 <Text style={styles.cmtHeader}>💬 댓글 {comments.length}개</Text>
                 {comments.map(c => (
                   <View key={c.id} style={styles.cmtItem}>
-                    <Text style={styles.cmtNick}>{c.profiles?.nickname ?? '익명'}</Text>
+                    <Text style={styles.cmtNick}>{c.profiles[0]?.nickname ?? '익명'}</Text>
                     <Text style={styles.cmtText}>{c.content}</Text>
                     <Text style={styles.cmtDate}>{formatDate(c.created_at)}</Text>
                   </View>

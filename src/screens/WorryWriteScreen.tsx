@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { supabase } from '../services/supabase';
 import AnimatedBackground from '../components/AnimatedBackground';
+import { checkContent } from '../utils/contentFilter';
 
 const CATEGORIES = ['학교생활', '친구관계', '가족', '공부', '기타'] as const;
 
@@ -29,6 +30,10 @@ export default function WorryWriteScreen() {
   async function handleSubmit() {
     if (!title.trim())   { setError('제목을 입력해주세요.'); return; }
     if (!content.trim()) { setError('본문을 입력해주세요.'); return; }
+    const titleCheck = checkContent(title);
+    if (!titleCheck.ok) { setError(titleCheck.reason!); return; }
+    const contentCheck = checkContent(content);
+    if (!contentCheck.ok) { setError(contentCheck.reason!); return; }
 
     setError('');
     setLoading(true);

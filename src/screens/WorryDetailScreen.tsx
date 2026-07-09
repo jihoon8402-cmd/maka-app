@@ -9,6 +9,7 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
+import { showReportDialog } from '../utils/report';
 import AnimatedBackground from '../components/AnimatedBackground';
 
 type Nav   = StackNavigationProp<MainStackParamList>;
@@ -23,12 +24,12 @@ interface WorryDetail {
   id: string; title: string; content: string;
   category: string | null; is_anonymous: boolean;
   likes: number; created_at: string;
-  profiles: { nickname: string } | null;
+  author_nickname: string;
 }
 
 interface Comment {
   id: string; content: string; is_anonymous: boolean; created_at: string;
-  profiles: { nickname: string } | null;
+  author_nickname: string;
 }
 
 function timeAgo(iso: string): string {
@@ -66,13 +67,13 @@ export default function WorryDetailScreen() {
     setLoading(true);
     const [{ data: w, error: wErr }, { data: c }] = await Promise.all([
       supabase
-        .from('worries')
-        .select('id, title, content, category, is_anonymous, likes, created_at, profiles(nickname)')
+        .from('safe_worries')
+        .select('*')
         .eq('id', params.id)
         .single(),
       supabase
-        .from('worry_comments')
-        .select('id, content, is_anonymous, created_at, profiles(nickname)')
+        .from('safe_worry_comments')
+        .select('*')
         .eq('worry_id', params.id)
         .order('created_at', { ascending: true }),
     ]);
@@ -87,10 +88,10 @@ export default function WorryDetailScreen() {
 
   async function handleLike() {
     if (!worry || liked) return;
-    const newCount = likeCount + 1;
     setLiked(true);
-    setLikeCount(newCount);
-    await supabase.from('worries').update({ likes: newCount }).eq('id', worry.id);
+    setLikeCount(likeCount + 1);
+    const { data } = await supabase.rpc('increment_counter', { p_table: 'worries', p_id: worry.id });
+    if (data?.value != null) setLikeCount(data.value);
   }
 
   async function handleComment() {
@@ -111,8 +112,8 @@ export default function WorryDetailScreen() {
       setCommentText('');
       // 새 댓글만 다시 조회
       const { data: c } = await supabase
-        .from('worry_comments')
-        .select('id, content, is_anonymous, created_at, profiles(nickname)')
+        .from('safe_worry_comments')
+        .select('*')
         .eq('worry_id', worry.id)
         .order('created_at', { ascending: true });
       setComments((c ?? []) as Comment[]);
@@ -122,7 +123,7 @@ export default function WorryDetailScreen() {
   }
 
   function handleReport() {
-    Alert.alert('신고 접수', '신고가 접수됐어요.\n검토 후 조치할게요. 고마워요! 🙏');
+    if (worry) showReportDialog('worry', worry.id);
   }
 
   const catColor = worry?.category ? (CATEGORY_COLOR[worry.category] ?? '#9e9e9e') : null;
@@ -180,7 +181,7 @@ export default function WorryDetailScreen() {
                     </View>
                   )}
                   <Text style={styles.author}>
-                    {worry.is_anonymous ? '익명' : (worry.profiles?.nickname ?? '알 수 없음')}
+                    {worry.author_nickname ?? '알 수 없음'}
                   </Text>
                   <Text style={styles.metaDot}>·</Text>
                   <Text style={styles.date}>{timeAgo(worry.created_at)}</Text>
@@ -216,7 +217,7 @@ export default function WorryDetailScreen() {
                   <View key={c.id} style={styles.commentItem}>
                     <View style={styles.commentTop}>
                       <Text style={styles.commentAuthor}>
-                        {c.is_anonymous ? '익명' : (c.profiles?.nickname ?? '알 수 없음')}
+                        {c.author_nickname ?? '알 수 없음'}
                       </Text>
                       <Text style={styles.commentTime}>{timeAgo(c.created_at)}</Text>
                     </View>

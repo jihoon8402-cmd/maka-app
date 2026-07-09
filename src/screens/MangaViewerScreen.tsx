@@ -55,13 +55,10 @@ export default function MangaViewerScreen() {
 
   async function handleLike() {
     if (!manga || liked) return;
-    const newCount = likeCount + 1;
     setLiked(true);
-    setLikeCount(newCount);
-    await supabase
-      .from('mangas')
-      .update({ likes: newCount })
-      .eq('id', manga.id);
+    setLikeCount(likeCount + 1);
+    const { data } = await supabase.rpc('increment_counter', { p_table: 'mangas', p_id: manga.id });
+    if (data?.value != null) setLikeCount(data.value);
   }
 
   return (

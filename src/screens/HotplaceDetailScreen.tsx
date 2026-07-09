@@ -8,6 +8,7 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
+import { showReportDialog } from '../utils/report';
 
 type Nav   = StackNavigationProp<MainStackParamList>;
 type Route = RouteProp<MainStackParamList, 'HotplaceDetail'>;
@@ -57,10 +58,14 @@ export default function HotplaceDetailScreen() {
 
   async function handleLike() {
     if (!place || liked) return;
-    const newCount = likeCount + 1;
     setLiked(true);
-    setLikeCount(newCount);
-    await supabase.from('hotplaces').update({ likes: newCount }).eq('id', place.id);
+    setLikeCount(likeCount + 1);
+    const { data } = await supabase.rpc('increment_counter', { p_table: 'hotplaces', p_id: place.id });
+    if (data?.value != null) setLikeCount(data.value);
+  }
+
+  function handleReport() {
+    if (place) showReportDialog('hotplace', place.id);
   }
 
   return (
@@ -73,7 +78,9 @@ export default function HotplaceDetailScreen() {
             <Text style={styles.backText}>← 뒤로</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle} numberOfLines={1}>핫플 &amp; 여행</Text>
-          <View style={styles.headerRight} />
+          <TouchableOpacity onPress={handleReport} style={styles.headerRight}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: '#5a7a9a', textAlign: 'right' }}>신고</Text>
+          </TouchableOpacity>
         </View>
 
         {/* 로딩 */}

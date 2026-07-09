@@ -1,28 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
 
-const SUPABASE_URL = 'https://wynyfoinomfyxlbuwdid.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_1zCdqwCpfs20AC_Bf_4kjQ_G7KTL2A5';
+const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
+const SUPABASE_ANON_KEY = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: false,
   },
 });
-
-/** Supabase 연결 테스트 */
-export async function testConnection() {
-  try {
-    const { error } = await supabase.from('_test_connection').select('*').limit(1);
-    if (error?.code === 'PGRST116' || error?.code === '42P01') {
-      console.log('✅ Supabase 연결 성공');
-    } else if (error) {
-      console.log('✅ Supabase 연결 성공 —', error.message);
-    } else {
-      console.log('✅ Supabase 연결 성공');
-    }
-  } catch (e) {
-    console.error('❌ Supabase 연결 실패:', e);
-  }
-}

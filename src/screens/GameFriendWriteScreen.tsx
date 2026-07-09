@@ -9,6 +9,7 @@ import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
+import { checkContent } from '../utils/contentFilter';
 
 type Nav = StackNavigationProp<MainStackParamList>;
 
@@ -30,6 +31,10 @@ export default function GameFriendWriteScreen() {
     if (!game)            { setError('게임을 선택해주세요.'); return; }
     if (!title.trim())    { setError('제목을 입력해주세요.'); return; }
     if (!content.trim())  { setError('내용을 입력해주세요.'); return; }
+    const titleCheck = checkContent(title);
+    if (!titleCheck.ok) { setError(titleCheck.reason!); return; }
+    const contentCheck = checkContent(content);
+    if (!contentCheck.ok) { setError(contentCheck.reason!); return; }
     setError('');
     setLoading(true);
     const { data: { user } } = await supabase.auth.getUser();

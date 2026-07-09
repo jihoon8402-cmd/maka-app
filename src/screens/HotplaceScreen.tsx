@@ -77,7 +77,7 @@ export default function HotplaceScreen() {
       .from('profiles')
       .select('is_admin')
       .eq('id', user.id)
-      .single();
+      .maybeSingle();
     setIsAdmin(data?.is_admin === true);
   }
 

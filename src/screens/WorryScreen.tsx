@@ -29,8 +29,8 @@ interface Worry {
   is_anonymous: boolean;
   likes: number;
   created_at: string;
-  profiles: { nickname: string } | null;
-  worry_comments: { count: number }[];
+  author_nickname: string;
+  comment_count: number;
 }
 
 function timeAgo(iso: string): string {
@@ -44,7 +44,7 @@ function timeAgo(iso: string): string {
 }
 
 function WorryItem({ item, onPress }: { item: Worry; onPress: () => void }) {
-  const commentCount = item.worry_comments?.[0]?.count ?? 0;
+  const commentCount = item.comment_count ?? 0;
   const catColor = item.category ? (CATEGORY_COLOR[item.category] ?? '#9e9e9e') : null;
 
   return (
@@ -60,7 +60,7 @@ function WorryItem({ item, onPress }: { item: Worry; onPress: () => void }) {
       <Text style={styles.itemTitle} numberOfLines={2}>{item.title}</Text>
       <View style={styles.itemBottom}>
         <Text style={styles.itemAuthor}>
-          {item.is_anonymous ? '익명' : (item.profiles?.nickname ?? '알 수 없음')}
+          {item.author_nickname ?? '알 수 없음'}
         </Text>
         <View style={styles.itemStats}>
           <Text style={styles.statText}>❤️ {item.likes}</Text>
@@ -85,8 +85,8 @@ export default function WorryScreen() {
   async function fetchWorries() {
     setLoading(true);
     const { data, error: dbErr } = await supabase
-      .from('worries')
-      .select('id, title, category, is_anonymous, likes, created_at, profiles(nickname), worry_comments(count)')
+      .from('safe_worries')
+      .select('*')
       .order('created_at', { ascending: false });
 
     if (dbErr) setError(dbErr.message);

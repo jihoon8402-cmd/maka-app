@@ -36,7 +36,7 @@ export default function HomeScreen() {
   const navigation = useNavigation<Nav>();
   const tickerX          = useRef(new Animated.Value(0)).current;
   const tickerCycleWidth = useRef(0);
-  const tickerAnim       = useRef<{ stop: () => void } | null>(null);
+  const tickerAnim       = useRef<Animated.CompositeAnimation | null>(null);
   const [nickname, setNickname] = useState<string | null>(null);
   const [level, setLevel]       = useState<number | null>(null);
   const [top3, setTop3]         = useState<TopUser[]>([]);
@@ -47,29 +47,9 @@ export default function HomeScreen() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      const { data: welcomeRow } = await supabase
-        .from('point_history')
-        .select('id')
-        .eq('user_id', user.id)
-        .eq('action', 'welcome')
-        .maybeSingle();
-
-      if (!welcomeRow) {
-        const { data: prof } = await supabase
-          .from('profiles')
-          .select('points')
-          .eq('id', user.id)
-          .single();
-        await supabase.from('point_history').insert({
-          user_id: user.id,
-          action: 'welcome',
-          points: 50,
-        });
-        await supabase
-          .from('profiles')
-          .update({ points: (prof?.points ?? 0) + 50 })
-          .eq('id', user.id);
-      }
+      const { data } = await supabase.rpc('add_points', { p_action: 'welcome', p_amount: 50 });
+      // data: { success: true/false, new_points, new_level } or { success: false, reason: 'already_claimed' }
+      // RPC handles duplicate prevention, point increment, and level calculation atomically
     }
     checkWelcome();
   }, []);
@@ -83,7 +63,7 @@ export default function HomeScreen() {
         .from('profiles')
         .select('nickname, level')
         .eq('id', user.id)
-        .single();
+        .maybeSingle();
       if (data) {
         setNickname(data.nickname ?? null);
         setLevel(data.level ?? null);
@@ -96,7 +76,7 @@ export default function HomeScreen() {
   useEffect(() => {
     async function fetchTop3() {
       const { data } = await supabase
-        .from('profiles')
+        .from('public_profiles')
         .select('nickname, level, points')
         .order('points', { ascending: false })
         .limit(3);

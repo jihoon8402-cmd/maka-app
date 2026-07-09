@@ -9,6 +9,7 @@ import { useNavigation } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import { supabase } from '../services/supabase';
 import AnimatedBackground from '../components/AnimatedBackground';
+import { checkContent } from '../utils/contentFilter';
 
 export default function FashionUploadScreen() {
   const navigation = useNavigation();
@@ -40,6 +41,7 @@ export default function FashionUploadScreen() {
 
   async function handleSubmit() {
     if (!imageUri) { setError('사진을 선택해주세요.'); return; }
+    if (caption.trim()) { const captionCheck = checkContent(caption); if (!captionCheck.ok) { setError(captionCheck.reason!); return; } }
 
     setError('');
     setLoading(true);

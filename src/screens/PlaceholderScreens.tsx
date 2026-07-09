@@ -64,14 +64,7 @@ const styles = StyleSheet.create({
 
 export function ComicScreen()       { return <PlaceholderScreen title="4컷 만화"        emoji="📖" />; }
 export function GameTipScreen()     { return <PlaceholderScreen title="게임 팁"         emoji="🎮" />; }
-export function WorryScreen()       { return <PlaceholderScreen title="고민 털어놓기"    emoji="💬" />; }
-export function FashionScreen()     { return <PlaceholderScreen title="트렌드 패션"     emoji="👗" />; }
-export function RobloxScreen()      { return <PlaceholderScreen title="게임 친구 구하기" emoji="🎯" />; }
-export function OldTMIScreen()      { return <PlaceholderScreen title="오늘의 TMI"      emoji="🤫" />; }
 export function FoodScreen()        { return <PlaceholderScreen title="맛집 & 먹거리"   emoji="🍔" />; }
 export function MoneyTipScreen()    { return <PlaceholderScreen title="용돈 꿀팁"       emoji="💰" />; }
 export function MinecraftScreen()   { return <PlaceholderScreen title="마인크래프트"    emoji="⛏️" />; }
 export function FriendsScreen()     { return <PlaceholderScreen title="친구"            emoji="👥" />; }
-export function OldBookReviewScreen()  { return <PlaceholderScreen title="독후감 & 책"  emoji="📚" />; }
-export function OldHoneyTipScreen()    { return <PlaceholderScreen title="흔한 꿀팁"    emoji="🍯" />; }
-export function OldYoutubePickScreen() { return <PlaceholderScreen title="유튜브 추천"  emoji="▶️" />; }

@@ -9,6 +9,7 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
 import AnimatedBackground from '../components/AnimatedBackground';
+import { showReportDialog } from '../utils/report';
 
 type Nav   = StackNavigationProp<MainStackParamList>;
 type Route = RouteProp<MainStackParamList, 'GameTipDetail'>;
@@ -35,7 +36,7 @@ interface GameTipDetail {
   views: number;
   likes: number;
   created_at: string;
-  profiles: { nickname: string } | null;
+  profiles: { nickname: string }[];
 }
 
 function formatDate(iso: string): string {
@@ -67,11 +68,8 @@ export default function GameTipDetailScreen() {
         const t = data as GameTipDetail;
         setTip(t);
         setLikeCount(t.likes);
-        // 조회수 증가
-        await supabase
-          .from('game_tips')
-          .update({ views: (t.views ?? 0) + 1 })
-          .eq('id', t.id);
+        // 조회수 증가 (RPC로 처리 — RLS 우회)
+        await supabase.rpc('increment_counter', { p_table: 'game_tips', p_id: t.id, p_column: 'views' });
       }
       setLoading(false);
     }
@@ -80,10 +78,14 @@ export default function GameTipDetailScreen() {
 
   async function handleLike() {
     if (!tip || liked) return;
-    const newCount = likeCount + 1;
     setLiked(true);
-    setLikeCount(newCount);
-    await supabase.from('game_tips').update({ likes: newCount }).eq('id', tip.id);
+    setLikeCount(likeCount + 1);
+    const { data } = await supabase.rpc('increment_counter', { p_table: 'game_tips', p_id: tip.id });
+    if (data?.value != null) setLikeCount(data.value);
+  }
+
+  function handleReport() {
+    if (tip) showReportDialog('game_tip', tip.id);
   }
 
   return (
@@ -98,7 +100,9 @@ export default function GameTipDetailScreen() {
             <Text style={styles.backText}>← 뒤로</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle} numberOfLines={1}>게임 팁</Text>
-          <View style={styles.headerRight} />
+          <TouchableOpacity onPress={handleReport} style={styles.headerRight}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: '#c0c8e0', textAlign: 'right' }}>신고</Text>
+          </TouchableOpacity>
         </View>
 
         {/* 로딩 */}
@@ -132,7 +136,7 @@ export default function GameTipDetailScreen() {
                 </View>
                 <Text style={styles.title}>{tip.title}</Text>
                 <View style={styles.metaRow}>
-                  <Text style={styles.metaText}>{tip.profiles?.nickname ?? '익명'}</Text>
+                  <Text style={styles.metaText}>{tip.profiles[0]?.nickname ?? '익명'}</Text>
                   <Text style={styles.metaDot}>·</Text>
                   <Text style={styles.metaText}>{formatDate(tip.created_at)}</Text>
                   <Text style={styles.metaDot}>·</Text>

@@ -17,10 +17,9 @@ interface FashionPost {
   id: string;
   image_url: string;
   caption: string;
-  author_id: string;
   likes: number;
   created_at: string;
-  profiles: { nickname: string } | null;
+  profiles: { nickname: string }[];
 }
 
 const LIST_PADDING = 10;
@@ -54,7 +53,7 @@ export default function FashionScreen() {
     setLoading(true);
     const { data, error: dbErr } = await supabase
       .from('fashion_posts')
-      .select('id, image_url, caption, author_id, likes, created_at, profiles(nickname)')
+      .select('id, image_url, caption, likes, created_at, profiles(nickname)')
       .order('created_at', { ascending: false });
 
     if (dbErr) setError(dbErr.message);

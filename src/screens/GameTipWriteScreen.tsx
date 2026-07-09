@@ -10,6 +10,7 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
 import AnimatedBackground from '../components/AnimatedBackground';
+import { checkContent } from '../utils/contentFilter';
 
 type Nav = StackNavigationProp<MainStackParamList>;
 
@@ -27,6 +28,10 @@ export default function GameTipWriteScreen() {
     if (!gameName.trim()) { setError('게임명을 입력해주세요.'); return; }
     if (!title.trim())    { setError('제목을 입력해주세요.'); return; }
     if (!content.trim())  { setError('본문을 입력해주세요.'); return; }
+    const titleCheck = checkContent(title);
+    if (!titleCheck.ok) { setError(titleCheck.reason!); return; }
+    const contentCheck = checkContent(content);
+    if (!contentCheck.ok) { setError(contentCheck.reason!); return; }
 
     setError('');
     setLoading(true);

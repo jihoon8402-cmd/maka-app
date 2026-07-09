@@ -160,10 +160,19 @@ export default function ProfileScreen() {
           .from('profiles')
           .select('nickname, birth_date, level, points')
           .eq('id', user.id)
-          .single();
+          .maybeSingle();
 
         if (dbErr) throw new Error(dbErr.message);
-        setProfile(data as Profile);
+        if (!data) {
+          // 프로필 행이 없는 경우 — 기본값으로 생성 시도
+          const { error: insertErr } = await supabase.from('profiles').insert({
+            id: user.id, nickname: '마카유저', level: 1, points: 0,
+          });
+          if (insertErr) throw new Error('프로필을 만들 수 없어요: ' + insertErr.message);
+          setProfile({ nickname: '마카유저', birth_date: null, level: 1, points: 0 });
+        } else {
+          setProfile(data as Profile);
+        }
 
         // 이번 달 출석 기록 조회
         const now        = new Date();
@@ -172,7 +181,7 @@ export default function ProfileScreen() {
           .from('point_history')
           .select('created_at')
           .eq('user_id', user.id)
-          .eq('action', 'attendance')
+          .like('action', 'attendance_%')
           .gte('created_at', monthStart);
 
         const days = new Set<number>((rows ?? []).map(r => new Date(r.created_at).getDate()));
@@ -195,49 +204,20 @@ export default function ProfileScreen() {
     if (attendedToday || attendLoading) return;
     setAttendLoading(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      // 중복 방지: DB에서 한 번 더 확인
       const today = getTodayStr();
-      const { data: existing } = await supabase
-        .from('point_history')
-        .select('id')
-        .eq('user_id', user.id)
-        .eq('action', 'attendance')
-        .gte('created_at', `${today}T00:00:00.000Z`)
-        .maybeSingle();
-
-      if (existing) {
-        setAttendedToday(true);
-        return;
-      }
-
-      // 출석 기록 insert
-      await supabase.from('point_history').insert({
-        user_id: user.id,
-        action: 'attendance',
-        points: 10,
+      const { data } = await supabase.rpc('add_points', {
+        p_action: `attendance_${today}`,
+        p_amount: 10,
       });
 
-      // 포인트 업데이트
-      const { data: prof } = await supabase
-        .from('profiles')
-        .select('points')
-        .eq('id', user.id)
-        .single();
-
-      const newPoints = (prof?.points ?? 0) + 10;
-      await supabase
-        .from('profiles')
-        .update({ points: newPoints })
-        .eq('id', user.id);
-
-      // 로컬 상태 반영
-      const todayDate = new Date().getDate();
-      setAttendedToday(true);
-      setAttendedDays(prev => new Set([...prev, todayDate]));
-      setProfile(prev => prev ? { ...prev, points: newPoints } : prev);
+      if (data?.success) {
+        const todayDate = new Date().getDate();
+        setAttendedToday(true);
+        setAttendedDays(prev => new Set([...prev, todayDate]));
+        setProfile(prev => prev ? { ...prev, points: data.new_points, level: data.new_level } : prev);
+      } else {
+        setAttendedToday(true);
+      }
     } finally {
       setAttendLoading(false);
     }

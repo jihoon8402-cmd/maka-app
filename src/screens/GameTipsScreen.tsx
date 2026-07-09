@@ -33,7 +33,7 @@ interface GameTip {
   views: number;
   likes: number;
   created_at: string;
-  profiles: { nickname: string } | null;
+  profiles: { nickname: string }[];
 }
 
 function formatDate(iso: string): string {
@@ -51,7 +51,7 @@ function TipItem({ item, onPress }: { item: GameTip; onPress: () => void }) {
       </View>
       <Text style={styles.itemTitle} numberOfLines={2}>{item.title}</Text>
       <View style={styles.itemMeta}>
-        <Text style={styles.metaText}>{item.profiles?.nickname ?? '익명'}</Text>
+        <Text style={styles.metaText}>{item.profiles[0]?.nickname ?? '익명'}</Text>
         <Text style={styles.metaDot}>·</Text>
         <Text style={styles.metaText}>👁 {item.views}</Text>
         <Text style={styles.metaDot}>·</Text>
@@ -84,7 +84,7 @@ export default function GameTipsScreen() {
       .from('profiles')
       .select('is_admin')
       .eq('id', user.id)
-      .single();
+      .maybeSingle();
     setIsAdmin(data?.is_admin === true);
   }
 

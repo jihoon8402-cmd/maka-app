@@ -8,6 +8,7 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
+import { showReportDialog } from '../utils/report';
 import AnimatedBackground from '../components/AnimatedBackground';
 
 type Nav   = StackNavigationProp<MainStackParamList>;
@@ -22,7 +23,7 @@ interface FashionDetail {
   author_id: string;
   likes: number;
   created_at: string;
-  profiles: { nickname: string } | null;
+  profiles: { nickname: string }[];
 }
 
 function formatDate(iso: string): string {
@@ -62,10 +63,14 @@ export default function FashionDetailScreen() {
 
   async function handleLike() {
     if (!post || liked) return;
-    const newCount = likeCount + 1;
     setLiked(true);
-    setLikeCount(newCount);
-    await supabase.from('fashion_posts').update({ likes: newCount }).eq('id', post.id);
+    setLikeCount(likeCount + 1);
+    const { data } = await supabase.rpc('increment_counter', { p_table: 'fashion_posts', p_id: post.id });
+    if (data?.value != null) setLikeCount(data.value);
+  }
+
+  function handleReport() {
+    if (post) showReportDialog('fashion_post', post.id);
   }
 
   return (
@@ -80,7 +85,9 @@ export default function FashionDetailScreen() {
             <Text style={styles.backText}>← 뒤로</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle}>스타일 구경 👀</Text>
-          <View style={styles.headerRight} />
+          <TouchableOpacity onPress={handleReport} style={styles.headerRight}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: '#bbb', textAlign: 'right' }}>신고</Text>
+          </TouchableOpacity>
         </View>
 
         {/* 로딩 */}
@@ -121,7 +128,7 @@ export default function FashionDetailScreen() {
                     <Text style={styles.authorEmoji}>👤</Text>
                   </View>
                   <View>
-                    <Text style={styles.authorName}>{post.profiles?.nickname ?? '익명'}</Text>
+                    <Text style={styles.authorName}>{post.profiles[0]?.nickname ?? '익명'}</Text>
                     <Text style={styles.date}>{formatDate(post.created_at)}</Text>
                   </View>
                 </View>

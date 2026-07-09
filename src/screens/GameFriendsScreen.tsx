@@ -26,8 +26,7 @@ interface Post {
   title: string;
   game_name: string;
   created_at: string;
-  author_id: string | null;
-  nickname?: string;
+  profiles: { nickname: string }[];
 }
 
 function formatDate(iso: string) {
@@ -46,7 +45,7 @@ function PostItem({ item, onPress }: { item: Post; onPress: () => void }) {
       </View>
       <Text style={styles.itemTitle} numberOfLines={2}>{item.title}</Text>
       <View style={styles.itemMeta}>
-        <Text style={styles.metaText}>{item.nickname ?? '익명'}</Text>
+        <Text style={styles.metaText}>{item.profiles[0]?.nickname ?? '익명'}</Text>
         <Text style={styles.metaDot}>·</Text>
         <Text style={styles.metaDate}>{formatDate(item.created_at)}</Text>
         <View style={{ flex: 1 }} />
@@ -69,10 +68,9 @@ export default function GameFriendsScreen() {
     setLoading(true);
     setError(null);
 
-    // 메인 쿼리 — profiles join 없이 단순하게
     const { data, error: dbErr } = await supabase
       .from('game_friends')
-      .select('id, title, game_name, created_at, author_id')
+      .select('id, title, game_name, created_at, profiles(nickname)')
       .order('created_at', { ascending: false });
 
     if (dbErr) {
@@ -81,20 +79,7 @@ export default function GameFriendsScreen() {
       return;
     }
 
-    const rows = (data ?? []) as Post[];
-
-    // author_id 목록으로 닉네임 일괄 조회
-    const authorIds = [...new Set(rows.map(r => r.author_id).filter(Boolean))] as string[];
-    let nicknameMap: Record<string, string> = {};
-    if (authorIds.length > 0) {
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('id, nickname')
-        .in('id', authorIds);
-      (profiles ?? []).forEach((p: any) => { nicknameMap[p.id] = p.nickname; });
-    }
-
-    setPosts(rows.map(r => ({ ...r, nickname: r.author_id ? nicknameMap[r.author_id] : undefined })));
+    setPosts((data ?? []) as Post[]);
     setLoading(false);
   }
 

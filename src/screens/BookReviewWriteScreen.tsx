@@ -9,6 +9,7 @@ import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
+import { checkContent } from '../utils/contentFilter';
 
 type Nav = StackNavigationProp<MainStackParamList>;
 
@@ -25,6 +26,11 @@ export default function BookReviewWriteScreen() {
     if (!bookTitle.trim())  { setError('책 제목을 입력해주세요.'); return; }
     if (rating === 0)       { setError('별점을 선택해주세요.'); return; }
     if (!content.trim())    { setError('본문을 입력해주세요.'); return; }
+    const titleCheck = checkContent(bookTitle);
+    if (!titleCheck.ok) { setError(titleCheck.reason!); return; }
+    const contentCheck = checkContent(content);
+    if (!contentCheck.ok) { setError(contentCheck.reason!); return; }
+    if (oneLine.trim()) { const oneLineCheck = checkContent(oneLine); if (!oneLineCheck.ok) { setError(oneLineCheck.reason!); return; } }
     setError(''); setLoading(true);
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { setError('로그인이 필요합니다.'); setLoading(false); return; }

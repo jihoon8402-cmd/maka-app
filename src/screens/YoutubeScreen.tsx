@@ -1,13 +1,15 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import {
   View, Text, StyleSheet, TouchableOpacity,
-  FlatList, Image, ScrollView, ActivityIndicator, Linking,
+  FlatList, Image, ScrollView, ActivityIndicator, Linking, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
+import { fetchAndSaveTrendingVideos } from '../services/youtube';
 
 type Nav = StackNavigationProp<MainStackParamList>;
 
@@ -36,7 +38,7 @@ function VideoCard({ item, onPress }: { item: Video; onPress: () => void }) {
           <Text style={styles.thumbEmoji}>▶️</Text>
         </View>
       )}
-      <View style={styles.cardPlay}>
+      <View style={styles.cardPlay} pointerEvents="none">
         <Text style={styles.playIcon}>▶</Text>
       </View>
       <View style={styles.cardBody}>
@@ -60,17 +62,29 @@ export default function YoutubeScreen() {
   const [cat, setCat]         = useState<Cat>('전체');
   const [isAdmin, setIsAdmin] = useState(false);
 
-  useEffect(() => { fetchVideos(); checkAdmin(); }, []);
+  useEffect(() => { checkAdmin(); }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      autoFetchAndLoad();
+    }, [])
+  );
 
   async function checkAdmin() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
-    const { data } = await supabase.from('profiles').select('is_admin').eq('id', user.id).single();
+    const { data } = await supabase.from('profiles').select('is_admin').eq('id', user.id).maybeSingle();
     setIsAdmin(data?.is_admin === true);
   }
 
-  async function fetchVideos() {
+  async function autoFetchAndLoad() {
     setLoading(true);
+    setError(null);
+    try {
+      await fetchAndSaveTrendingVideos();
+    } catch {
+      // API 실패해도 기존 DB 데이터는 표시
+    }
     const { data, error: dbErr } = await supabase
       .from('youtube_videos')
       .select('id, title, url, thumbnail_url, category, likes, created_at')
@@ -83,9 +97,10 @@ export default function YoutubeScreen() {
   const filtered = useMemo(() =>
     cat === '전체' ? videos : videos.filter(v => v.category === cat), [videos, cat]);
 
-  async function openVideo(url: string) {
-    const canOpen = await Linking.canOpenURL(url);
-    if (canOpen) Linking.openURL(url);
+  function openVideo(url: string) {
+    Linking.openURL(url).catch(() =>
+      Alert.alert('오류', '영상을 열 수 없어요. 유튜브 앱 또는 브라우저를 확인해주세요.')
+    );
   }
 
   return (
@@ -131,16 +146,10 @@ export default function YoutubeScreen() {
             }
             contentContainerStyle={styles.list}
             showsVerticalScrollIndicator={false}
-            onRefresh={fetchVideos} refreshing={loading}
+            onRefresh={autoFetchAndLoad} refreshing={loading}
           />
         )}
 
-        {isAdmin && (
-          <TouchableOpacity style={styles.fab} activeOpacity={0.85}
-            onPress={() => navigation.navigate('YoutubeWrite')}>
-            <Text style={styles.fabText}>＋</Text>
-          </TouchableOpacity>
-        )}
       </SafeAreaView>
     </View>
   );
@@ -159,6 +168,18 @@ const styles = StyleSheet.create({
   backText: { fontSize: 14, fontWeight: '900', color: '#ff5252' },
   headerTitle: { fontSize: 17, fontWeight: '900', color: '#fff', letterSpacing: 0.3 },
   headerRight: { width: 60 },
+  fetchBtn: {
+    backgroundColor: '#ff5252',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: '#fff',
+    minWidth: 60,
+    alignItems: 'center',
+  },
+  fetchBtnDisabled: { opacity: 0.5 },
+  fetchBtnText: { fontSize: 11, fontWeight: '900', color: '#fff' },
   tabScroll: { maxHeight: 48, backgroundColor: 'rgba(255,255,255,0.04)',
     borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)' },
   tabContent: { paddingHorizontal: 12, paddingVertical: 8, gap: 8, flexDirection: 'row', alignItems: 'center' },

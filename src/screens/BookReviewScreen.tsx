@@ -18,8 +18,7 @@ interface Review {
   one_line: string | null;
   likes: number;
   created_at: string;
-  author_id: string | null;
-  nickname?: string;
+  profiles: { nickname: string }[];
 }
 
 function Stars({ n }: { n: number }) {
@@ -42,7 +41,7 @@ function ReviewItem({ item, onPress }: { item: Review; onPress: () => void }) {
       {item.one_line ? (
         <Text style={styles.oneLine} numberOfLines={2}>"{item.one_line}"</Text>
       ) : null}
-      <Text style={styles.meta}>{item.nickname ?? '익명'}</Text>
+      <Text style={styles.meta}>{item.profiles[0]?.nickname ?? '익명'}</Text>
     </TouchableOpacity>
   );
 }
@@ -59,10 +58,9 @@ export default function BookReviewScreen() {
     setLoading(true);
     setError(null);
 
-    // 메인 쿼리 — profiles join 없이 단순하게
     const { data, error: dbErr } = await supabase
       .from('book_reviews')
-      .select('id, book_title, rating, one_line, likes, created_at, author_id')
+      .select('id, book_title, rating, one_line, likes, created_at, profiles(nickname)')
       .order('created_at', { ascending: false });
 
     if (dbErr) {
@@ -71,20 +69,7 @@ export default function BookReviewScreen() {
       return;
     }
 
-    const rows = (data ?? []) as Review[];
-
-    // author_id 목록으로 닉네임 일괄 조회
-    const authorIds = [...new Set(rows.map(r => r.author_id).filter(Boolean))] as string[];
-    let nicknameMap: Record<string, string> = {};
-    if (authorIds.length > 0) {
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('id, nickname')
-        .in('id', authorIds);
-      (profiles ?? []).forEach((p: any) => { nicknameMap[p.id] = p.nickname; });
-    }
-
-    setReviews(rows.map(r => ({ ...r, nickname: r.author_id ? nicknameMap[r.author_id] : undefined })));
+    setReviews((data ?? []) as Review[]);
     setLoading(false);
   }
 

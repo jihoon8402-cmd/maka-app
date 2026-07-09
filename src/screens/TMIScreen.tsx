@@ -9,6 +9,7 @@ import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
+import { checkContent } from '../utils/contentFilter';
 
 type Nav = StackNavigationProp<MainStackParamList>;
 
@@ -19,7 +20,7 @@ interface TMI {
   react_wow: number;
   react_same: number;
   created_at: string;
-  profiles: { nickname: string } | null;
+  profiles: { nickname: string }[];
 }
 
 function timeAgo(iso: string): string {
@@ -37,7 +38,7 @@ function TMICard({ item, onReact }: {
   return (
     <View style={styles.card}>
       <View style={styles.cardTop}>
-        <Text style={styles.nick}>{item.profiles?.nickname ?? '익명'}</Text>
+        <Text style={styles.nick}>{item.profiles[0]?.nickname ?? '익명'}</Text>
         <Text style={styles.time}>{timeAgo(item.created_at)}</Text>
       </View>
       <Text style={styles.cardContent}>{item.content}</Text>
@@ -84,11 +85,16 @@ export default function TMIScreen() {
 
   async function handleReact(id: string, key: 'react_lol' | 'react_wow' | 'react_same') {
     setTmis(prev => prev.map(t => t.id === id ? { ...t, [key]: t[key] + 1 } : t));
-    await supabase.from('tmis').update({ [key]: (tmis.find(t => t.id === id)?.[key] ?? 0) + 1 }).eq('id', id);
+    const { data } = await supabase.rpc('increment_counter', { p_table: 'tmis', p_id: id, p_column: key });
+    if (data?.value != null) {
+      setTmis(prev => prev.map(t => t.id === id ? { ...t, [key]: data.value } : t));
+    }
   }
 
   async function handleSubmit() {
     if (draft.trim().length === 0) { setWriteError('내용을 입력해주세요.'); return; }
+    const draftCheck = checkContent(draft);
+    if (!draftCheck.ok) { setWriteError(draftCheck.reason!); return; }
     setWriteError('');
     setSubmitting(true);
     const { data: { user } } = await supabase.auth.getUser();

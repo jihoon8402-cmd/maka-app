@@ -8,6 +8,7 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
+import { showReportDialog } from '../utils/report';
 
 type Nav   = StackNavigationProp<MainStackParamList>;
 type Route = RouteProp<MainStackParamList, 'TipDetail'>;
@@ -22,7 +23,7 @@ interface Tip {
   id: string; title: string; category: string;
   content: string; image_url: string | null;
   likes: number; created_at: string;
-  profiles: { nickname: string } | null;
+  profiles: { nickname: string }[];
 }
 
 function formatDate(iso: string) {
@@ -51,8 +52,14 @@ export default function TipDetailScreen() {
 
   async function handleLike() {
     if (!tip || liked) return;
-    setLiked(true); setLikeCount(c => c + 1);
-    await supabase.from('tips').update({ likes: likeCount + 1 }).eq('id', tip.id);
+    setLiked(true);
+    setLikeCount(c => c + 1);
+    const { data } = await supabase.rpc('increment_counter', { p_table: 'tips', p_id: tip.id });
+    if (data?.value != null) setLikeCount(data.value);
+  }
+
+  function handleReport() {
+    if (tip) showReportDialog('tip', tip.id);
   }
 
   return (
@@ -63,7 +70,9 @@ export default function TipDetailScreen() {
             <Text style={styles.backText}>← 뒤로</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle} numberOfLines={1}>흔한 꿀팁</Text>
-          <View style={styles.headerRight} />
+          <TouchableOpacity onPress={handleReport} style={styles.headerRight}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: '#6a8a9a', textAlign: 'right' }}>신고</Text>
+          </TouchableOpacity>
         </View>
 
         {loading && <View style={styles.center}><ActivityIndicator size="large" color="#4dd0e1" /></View>}
@@ -78,7 +87,7 @@ export default function TipDetailScreen() {
                 </View>
                 <Text style={styles.title}>{tip.title}</Text>
                 <View style={styles.metaRow}>
-                  <Text style={styles.metaText}>{tip.profiles?.nickname ?? '익명'}</Text>
+                  <Text style={styles.metaText}>{tip.profiles[0]?.nickname ?? '익명'}</Text>
                   <Text style={styles.metaDot}>·</Text>
                   <Text style={styles.metaText}>{formatDate(tip.created_at)}</Text>
                 </View>
