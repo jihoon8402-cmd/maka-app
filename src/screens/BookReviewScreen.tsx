@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity,
   FlatList, ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
@@ -52,7 +52,7 @@ export default function BookReviewScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState<string | null>(null);
 
-  useEffect(() => { fetchReviews(); }, []);
+  useFocusEffect(useCallback(() => { fetchReviews(); }, []));
 
   async function fetchReviews() {
     setLoading(true);
@@ -60,7 +60,7 @@ export default function BookReviewScreen() {
 
     const { data, error: dbErr } = await supabase
       .from('book_reviews')
-      .select('id, book_title, rating, one_line, likes, created_at, profiles(nickname)')
+      .select('id, book_title, rating, one_line, likes, created_at, profiles!book_reviews_author_id_profiles_fkey(nickname)')
       .order('created_at', { ascending: false });
 
     if (dbErr) {

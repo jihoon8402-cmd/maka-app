@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity,
   FlatList, TextInput, Modal, ActivityIndicator,
-  KeyboardAvoidingView, Platform,
+  KeyboardAvoidingView, Platform, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
@@ -70,13 +71,13 @@ export default function TMIScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [writeError, setWriteError] = useState('');
 
-  useEffect(() => { fetchTMIs(); }, []);
+  useFocusEffect(useCallback(() => { fetchTMIs(); }, []));
 
   async function fetchTMIs() {
     setLoading(true);
     const { data } = await supabase
       .from('tmis')
-      .select('id, content, react_lol, react_wow, react_same, created_at, profiles(nickname)')
+      .select('id, content, react_lol, react_wow, react_same, created_at, profiles!tmis_author_id_profiles_fkey(nickname)')
       .order('created_at', { ascending: false })
       .limit(100);
     setTmis((data ?? []) as TMI[]);
@@ -84,7 +85,37 @@ export default function TMIScreen() {
   }
 
   async function handleReact(id: string, key: 'react_lol' | 'react_wow' | 'react_same') {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    // 중복 체크: tmi_reactions 테이블에 이미 있으면 차단
+    const { data: existing } = await supabase
+      .from('tmi_reactions')
+      .select('id')
+      .eq('tmi_id', id)
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    if (existing) {
+      Alert.alert('이미 공감했어요', '하나의 TMI에 한 번만 공감할 수 있어요.');
+      return;
+    }
+
+    // 낙관적 UI 업데이트
     setTmis(prev => prev.map(t => t.id === id ? { ...t, [key]: t[key] + 1 } : t));
+
+    // DB에 리액션 기록 + 카운터 증가
+    const { error: insertErr } = await supabase
+      .from('tmi_reactions')
+      .insert({ tmi_id: id, user_id: user.id, reaction_type: key });
+
+    if (insertErr) {
+      // UNIQUE 위반 등으로 실패 시 롤백
+      setTmis(prev => prev.map(t => t.id === id ? { ...t, [key]: t[key] - 1 } : t));
+      Alert.alert('이미 공감했어요', '하나의 TMI에 한 번만 공감할 수 있어요.');
+      return;
+    }
+
     const { data } = await supabase.rpc('increment_counter', { p_table: 'tmis', p_id: id, p_column: key });
     if (data?.value != null) {
       setTmis(prev => prev.map(t => t.id === id ? { ...t, [key]: data.value } : t));

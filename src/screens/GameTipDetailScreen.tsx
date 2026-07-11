@@ -58,7 +58,7 @@ export default function GameTipDetailScreen() {
     async function fetchTip() {
       const { data, error: dbErr } = await supabase
         .from('game_tips')
-        .select('id, title, game_name, content, image_url, views, likes, created_at, profiles(nickname)')
+        .select('id, title, game_name, content, image_url, views, likes, created_at, profiles!game_tips_author_id_profiles_fkey(nickname)')
         .eq('id', params.id)
         .single();
 

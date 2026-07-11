@@ -45,7 +45,7 @@ export default function FashionDetailScreen() {
     async function fetchPost() {
       const { data, error: dbErr } = await supabase
         .from('fashion_posts')
-        .select('id, image_url, caption, author_id, likes, created_at, profiles(nickname)')
+        .select('id, image_url, caption, author_id, likes, created_at, profiles!fashion_posts_author_id_profiles_fkey(nickname)')
         .eq('id', params.id)
         .single();
 

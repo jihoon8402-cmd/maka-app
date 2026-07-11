@@ -1,10 +1,10 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity,
   FlatList, ScrollView, ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
@@ -62,7 +62,7 @@ export default function GameFriendsScreen() {
   const [error, setError]     = useState<string | null>(null);
   const [tab, setTab]         = useState<GameTag>('전체');
 
-  useEffect(() => { fetchPosts(); }, []);
+  useFocusEffect(useCallback(() => { fetchPosts(); }, []));
 
   async function fetchPosts() {
     setLoading(true);
@@ -70,7 +70,7 @@ export default function GameFriendsScreen() {
 
     const { data, error: dbErr } = await supabase
       .from('game_friends')
-      .select('id, title, game_name, created_at, profiles(nickname)')
+      .select('id, title, game_name, created_at, profiles!game_friends_author_id_profiles_fkey(nickname)')
       .order('created_at', { ascending: false });
 
     if (dbErr) {

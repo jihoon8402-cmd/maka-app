@@ -43,7 +43,7 @@ export default function TipDetailScreen() {
     (async () => {
       const { data } = await supabase
         .from('tips')
-        .select('id, title, category, content, image_url, likes, created_at, profiles(nickname)')
+        .select('id, title, category, content, image_url, likes, created_at, profiles!tips_author_id_profiles_fkey(nickname)')
         .eq('id', params.id).single();
       if (data) { setTip(data as Tip); setLikeCount((data as Tip).likes); }
       setLoading(false);

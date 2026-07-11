@@ -54,10 +54,10 @@ export default function GameFriendDetailScreen() {
     setLoading(true);
     const [{ data: postData }, { data: cmtData }] = await Promise.all([
       supabase.from('game_friends')
-        .select('id, title, game_name, content, created_at, profiles(nickname)')
+        .select('id, title, game_name, content, created_at, profiles!game_friends_author_id_profiles_fkey(nickname)')
         .eq('id', params.id).single(),
       supabase.from('post_comments')
-        .select('id, content, created_at, profiles(nickname)')
+        .select('id, content, created_at, profiles!post_comments_author_id_profiles_fkey(nickname)')
         .eq('post_type', 'game_friend').eq('post_id', params.id)
         .order('created_at', { ascending: true }),
     ]);

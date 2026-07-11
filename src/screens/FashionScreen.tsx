@@ -53,7 +53,7 @@ export default function FashionScreen() {
     setLoading(true);
     const { data, error: dbErr } = await supabase
       .from('fashion_posts')
-      .select('id, image_url, caption, likes, created_at, profiles(nickname)')
+      .select('id, image_url, caption, likes, created_at, profiles!fashion_posts_author_id_profiles_fkey(nickname)')
       .order('created_at', { ascending: false });
 
     if (dbErr) setError(dbErr.message);

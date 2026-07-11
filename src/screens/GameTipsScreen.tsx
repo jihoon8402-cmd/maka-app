@@ -1,10 +1,10 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity,
   FlatList, TextInput, ActivityIndicator, ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
@@ -72,10 +72,10 @@ export default function GameTipsScreen() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>('전체');
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     fetchTips();
     checkAdmin();
-  }, []);
+  }, []));
 
   async function checkAdmin() {
     const { data: { user } } = await supabase.auth.getUser();
@@ -92,7 +92,7 @@ export default function GameTipsScreen() {
     setLoading(true);
     const { data, error: dbErr } = await supabase
       .from('game_tips')
-      .select('id, title, game_name, views, likes, created_at, profiles(nickname)')
+      .select('id, title, game_name, views, likes, created_at, profiles!game_tips_author_id_profiles_fkey(nickname)')
       .order('created_at', { ascending: false });
 
     if (dbErr) setError(dbErr.message);

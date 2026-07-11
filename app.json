@@ -32,6 +32,16 @@
         "projectId": "11d90553-86cf-498d-bc5d-7e583fc8c666"
       }
     },
-    "plugins": []
+    "plugins": [
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/NeoDunggeunmo-Regular.ttf",
+            "./assets/fonts/NeoDunggeunmo-Code.ttf"
+          ]
+        }
+      ]
+    ]
   }
 }

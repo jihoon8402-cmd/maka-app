@@ -56,10 +56,10 @@ export default function BookReviewDetailScreen() {
     setLoading(true);
     const [{ data: rv }, { data: cmts }] = await Promise.all([
       supabase.from('book_reviews')
-        .select('id, book_title, rating, one_line, content, likes, created_at, profiles(nickname)')
+        .select('id, book_title, rating, one_line, content, likes, created_at, profiles!book_reviews_author_id_profiles_fkey(nickname)')
         .eq('id', params.id).single(),
       supabase.from('post_comments')
-        .select('id, content, created_at, profiles(nickname)')
+        .select('id, content, created_at, profiles!post_comments_author_id_profiles_fkey(nickname)')
         .eq('post_type', 'book_review').eq('post_id', params.id)
         .order('created_at', { ascending: true }),
     ]);

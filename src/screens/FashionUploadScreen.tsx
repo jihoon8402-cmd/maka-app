@@ -7,6 +7,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
+import { readAsStringAsync, EncodingType } from 'expo-file-system/legacy';
+import { decode } from 'base64-arraybuffer';
 import { supabase } from '../services/supabase';
 import AnimatedBackground from '../components/AnimatedBackground';
 import { checkContent } from '../utils/contentFilter';
@@ -50,14 +52,13 @@ export default function FashionUploadScreen() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { setError('로그인이 필요합니다.'); setLoading(false); return; }
 
-      // 이미지 → Blob 변환 후 Supabase Storage 업로드
-      const response  = await fetch(imageUri);
-      const blob      = await response.blob();
-      const filename  = `${user.id}/${Date.now()}.jpg`;
+      // 이미지 → base64 → ArrayBuffer 변환 후 Supabase Storage 업로드
+      const base64 = await readAsStringAsync(imageUri, { encoding: EncodingType.Base64 });
+      const filename = `${user.id}/${Date.now()}.jpg`;
 
       const { data: uploadData, error: uploadErr } = await supabase.storage
         .from('fashion-posts')
-        .upload(filename, blob, { contentType: 'image/jpeg', upsert: false });
+        .upload(filename, decode(base64), { contentType: 'image/jpeg', upsert: false });
 
       if (uploadErr) throw uploadErr;
 
