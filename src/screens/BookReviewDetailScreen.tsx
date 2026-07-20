@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity,
+  View, Text, TouchableOpacity,
   ScrollView, TextInput, ActivityIndicator,
-  KeyboardAvoidingView, Platform,
+  KeyboardAvoidingView, Platform, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -10,6 +10,7 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
 import { showReportDialog } from '../utils/report';
+import { detailStyles as d } from '../styles/detailScreen';
 
 type Nav   = StackNavigationProp<MainStackParamList>;
 type Route = RouteProp<MainStackParamList, 'BookReviewDetail'>;
@@ -26,12 +27,18 @@ interface Comment {
 }
 
 function formatDate(iso: string) {
-  const d = new Date(iso);
-  return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
+  const dt = new Date(iso);
+  return `${dt.getFullYear()}.${String(dt.getMonth()+1).padStart(2,'0')}.${String(dt.getDate()).padStart(2,'0')}`;
 }
 
-function StarRow({ n }: { n: number }) {
-  return <Text style={styles.stars}>{'⭐'.repeat(n)}{'☆'.repeat(5-n)}</Text>;
+function timeAgo(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return '방금 전';
+  if (mins < 60) return `${mins}분 전`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}시간 전`;
+  return `${Math.floor(hours / 24)}일 전`;
 }
 
 export default function BookReviewDetailScreen() {
@@ -46,10 +53,15 @@ export default function BookReviewDetailScreen() {
   const [commentText, setCommentText] = useState('');
   const [submitting, setSubmitting]   = useState(false);
   const [myId, setMyId] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     fetchAll();
-    supabase.auth.getUser().then(({ data: { user } }) => setMyId(user?.id ?? null));
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      setMyId(user?.id ?? null);
+      if (user) supabase.from('profiles').select('is_admin').eq('id', user.id).maybeSingle()
+        .then(({ data }) => setIsAdmin(data?.is_admin === true));
+    });
   }, [params.id]);
 
   async function fetchAll() {
@@ -80,6 +92,17 @@ export default function BookReviewDetailScreen() {
     if (review) showReportDialog('book_review', review.id);
   }
 
+  async function handleDelete() {
+    Alert.alert('글 삭제', '이 글을 정말 삭제하시겠습니까?', [
+      { text: '취소', style: 'cancel' },
+      { text: '삭제', style: 'destructive', onPress: async () => {
+        const { data, error } = await supabase.rpc('admin_delete_post', { p_table: 'book_reviews', p_id: params.id });
+        if (error) Alert.alert('삭제 실패', error.message);
+        else navigation.goBack();
+      }},
+    ]);
+  }
+
   async function submitComment() {
     if (!commentText.trim() || !myId) return;
     setSubmitting(true);
@@ -92,155 +115,104 @@ export default function BookReviewDetailScreen() {
     setSubmitting(false);
   }
 
+  const safeRating = review ? Math.min(5, Math.max(1, review.rating)) : 0;
+
   return (
-    <View style={styles.root}>
-      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-            <Text style={styles.backText}>← 뒤로</Text>
+    <View style={d.root}>
+      <SafeAreaView style={d.safe} edges={['top', 'bottom']}>
+
+        <View style={d.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={d.backBox}>
+            <Text style={d.backIcon}>◀</Text>
           </TouchableOpacity>
-          <Text style={styles.headerTitle} numberOfLines={1}>독후감 &amp; 책</Text>
-          <TouchableOpacity onPress={handleReport} style={styles.headerRight}>
-            <Text style={{ fontSize: 12, fontWeight: '700', color: '#5a7a56', textAlign: 'right' }}>신고</Text>
-          </TouchableOpacity>
+          <Text style={d.headerTitle}>글 읽기</Text>
         </View>
 
-        {loading && <View style={styles.center}><ActivityIndicator size="large" color="#66bb6a" /></View>}
+        {loading && <View style={d.center}><ActivityIndicator size="large" color="#171717" /></View>}
 
         {!loading && review && (
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-            <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={d.kav}>
+
+            <ScrollView style={d.scroll} contentContainerStyle={d.scrollContent}
               showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
 
-              <View style={styles.infoSection}>
-                <StarRow n={review.rating} />
-                <Text style={styles.bookTitle}>📚 {review.book_title}</Text>
-                {review.one_line ? (
-                  <Text style={styles.oneLine}>"{review.one_line}"</Text>
-                ) : null}
-                <View style={styles.metaRow}>
-                  <Text style={styles.metaText}>{review.profiles[0]?.nickname ?? '익명'}</Text>
-                  <Text style={styles.metaDot}>·</Text>
-                  <Text style={styles.metaText}>{formatDate(review.created_at)}</Text>
-                </View>
-              </View>
-              <View style={styles.divider} />
-              <View style={styles.contentSection}>
-                <Text style={styles.content}>{review.content}</Text>
-              </View>
-              <View style={styles.divider} />
+              {/* 별점 */}
+              <Text style={d.stars}>
+                {'★'.repeat(safeRating)}
+                <Text style={d.starsEmpty}>{'★'.repeat(5 - safeRating)}</Text>
+              </Text>
 
-              {/* 좋아요 */}
-              <View style={styles.likeSection}>
-                <TouchableOpacity style={[styles.likeBtn, liked && styles.likeBtnActive]}
-                  onPress={handleLike} disabled={liked}>
-                  <Text style={styles.likeEmoji}>{liked ? '❤️' : '🤍'}</Text>
-                  <Text style={[styles.likeText, liked && styles.likeTextActive]}>
-                    {likeCount.toLocaleString()}
-                  </Text>
-                </TouchableOpacity>
+              <Text style={d.titleSerif}>{review.book_title}</Text>
+
+              {review.one_line ? (
+                <Text style={{ fontSize: 14, color: '#8A8A8E', fontStyle: 'italic', lineHeight: 20, marginTop: 6 }}>
+                  "{review.one_line}"
+                </Text>
+              ) : null}
+
+              <View style={d.metaRow}>
+                <Text style={d.metaText}>{review.profiles[0]?.nickname ?? '익명'}</Text>
+                <Text style={d.metaDot}>·</Text>
+                <Text style={d.metaText}>{formatDate(review.created_at)}</Text>
               </View>
-              <View style={styles.divider} />
+
+              <View style={d.divider} />
+
+              <Text style={d.bodySerif}>{review.content}</Text>
 
               {/* 댓글 */}
-              <View style={styles.cmtSection}>
-                <Text style={styles.cmtHeader}>💬 댓글 {comments.length}개</Text>
-                {comments.map(c => (
-                  <View key={c.id} style={styles.cmtItem}>
-                    <Text style={styles.cmtNick}>{c.profiles[0]?.nickname ?? '익명'}</Text>
-                    <Text style={styles.cmtText}>{c.content}</Text>
-                    <Text style={styles.cmtDate}>{formatDate(c.created_at)}</Text>
+              <View style={d.cmtSection}>
+                <Text style={d.cmtHeader}>댓글 {comments.length}</Text>
+                {comments.length === 0 && <Text style={d.cmtEmpty}>첫 댓글을 남겨봐요</Text>}
+                {comments.map((c, i) => (
+                  <View key={c.id} style={[d.cmtItem, i === comments.length - 1 && d.cmtItemLast]}>
+                    <View style={d.cmtAuthorRow}>
+                      <Text style={d.cmtAuthor}>{c.profiles[0]?.nickname ?? '익명'}</Text>
+                      <Text style={d.cmtDate}>{timeAgo(c.created_at)}</Text>
+                    </View>
+                    <Text style={d.cmtContent}>{c.content}</Text>
                   </View>
                 ))}
-                {comments.length === 0 && <Text style={styles.cmtEmpty}>첫 댓글을 남겨봐요 📖</Text>}
               </View>
-              <View style={{ height: 80 }} />
             </ScrollView>
 
-            <View style={styles.inputBar}>
+            {/* 하단 바 */}
+            <View style={d.bottomBar}>
+              <TouchableOpacity style={d.bottomAction} onPress={handleLike} disabled={liked}>
+                <Text style={d.bottomActionText}>{liked ? '♥' : '♡'}</Text>
+                <Text style={d.bottomActionBold}>{likeCount}</Text>
+              </TouchableOpacity>
+              <View style={d.bottomAction}>
+                <Text style={d.bottomActionText}>💬</Text>
+                <Text style={d.bottomActionBold}>{comments.length}</Text>
+              </View>
+              <TouchableOpacity style={d.bottomReport}
+                onPress={isAdmin ? handleDelete : handleReport}>
+                <Text style={isAdmin ? d.bottomDeleteText : d.bottomReportText}>
+                  {isAdmin ? '삭제' : '⚑ 신고'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* 댓글 입력바 */}
+            <View style={d.inputBar}>
               <TextInput
-                style={styles.cmtInput} placeholder="댓글 입력..." placeholderTextColor="#81c784"
+                style={d.inputField} placeholder="댓글 입력..." placeholderTextColor="#8A8A8E"
                 value={commentText} onChangeText={setCommentText}
                 maxLength={200} returnKeyType="send" onSubmitEditing={submitComment}
               />
-              <TouchableOpacity style={[styles.cmtSend, submitting && { opacity: 0.5 }]}
+              <TouchableOpacity style={[d.inputSend, submitting && d.inputSendDisabled]}
                 onPress={submitComment} disabled={submitting}>
                 {submitting
                   ? <ActivityIndicator size="small" color="#fff" />
-                  : <Text style={styles.cmtSendText}>등록</Text>}
+                  : <Text style={d.inputSendText}>등록</Text>}
               </TouchableOpacity>
             </View>
+
           </KeyboardAvoidingView>
         )}
+
       </SafeAreaView>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#2d4a1e' },
-  safe: { flex: 1, backgroundColor: 'transparent' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-
-  header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    backgroundColor: 'rgba(255,255,255,0.07)',
-    borderBottomWidth: 1.5, borderBottomColor: 'rgba(255,255,255,0.1)',
-    paddingHorizontal: 14, paddingVertical: 10,
-  },
-  backBtn: { width: 60 },
-  backText: { fontSize: 14, fontWeight: '900', color: '#a5d6a7' },
-  headerTitle: { flex: 1, fontSize: 16, fontWeight: '900', color: '#fff', textAlign: 'center' },
-  headerRight: { width: 60 },
-
-  scroll: { flex: 1 }, scrollContent: { paddingBottom: 16 },
-
-  infoSection: { backgroundColor: '#fff', padding: 18, gap: 8 },
-  stars: { fontSize: 18 },
-  bookTitle: { fontSize: 20, fontWeight: '900', color: '#1b2e15', lineHeight: 28 },
-  oneLine: { fontSize: 14, fontWeight: '600', color: '#3e5c38', fontStyle: 'italic', lineHeight: 20 },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  metaText: { fontSize: 12, fontWeight: '600', color: '#5a7a56' },
-  metaDot: { fontSize: 12, color: '#b5cfb3' },
-
-  divider: { height: 1.5, backgroundColor: 'rgba(30,60,20,0.1)' },
-
-  contentSection: { backgroundColor: '#fff', padding: 18 },
-  content: { fontSize: 15, fontWeight: '500', color: '#1b2e15', lineHeight: 24 },
-
-  likeSection: { backgroundColor: '#fff', padding: 16, alignItems: 'center' },
-  likeBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: '#f1f8e9', paddingHorizontal: 24, paddingVertical: 12,
-    borderRadius: 32, borderWidth: 2, borderColor: '#388e3c',
-  },
-  likeBtnActive: { backgroundColor: '#fce4ec', borderColor: '#e53935' },
-  likeEmoji: { fontSize: 22 },
-  likeText: { fontSize: 16, fontWeight: '900', color: '#1b2e15' },
-  likeTextActive: { color: '#e53935' },
-
-  cmtSection: { backgroundColor: '#fff', padding: 16, gap: 10 },
-  cmtHeader: { fontSize: 14, fontWeight: '900', color: '#1b2e15' },
-  cmtItem: { backgroundColor: '#f1f8e9', borderRadius: 8, padding: 10, gap: 3 },
-  cmtNick: { fontSize: 12, fontWeight: '800', color: '#2e7d32' },
-  cmtText: { fontSize: 13, fontWeight: '500', color: '#1b2e15', lineHeight: 19 },
-  cmtDate: { fontSize: 10, color: '#999', textAlign: 'right' },
-  cmtEmpty: { fontSize: 13, color: '#81c784', textAlign: 'center', paddingVertical: 8 },
-
-  inputBar: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: '#1a2e10', borderTopWidth: 1.5,
-    borderTopColor: 'rgba(255,255,255,0.1)', padding: 10,
-  },
-  cmtInput: {
-    flex: 1, height: 40, backgroundColor: 'rgba(255,255,255,0.1)',
-    borderRadius: 20, borderWidth: 1, borderColor: 'rgba(102,187,106,0.4)',
-    paddingHorizontal: 14, fontSize: 14, fontWeight: '500', color: '#fff',
-  },
-  cmtSend: {
-    backgroundColor: '#388e3c', paddingHorizontal: 14, paddingVertical: 9,
-    borderRadius: 20, borderWidth: 1.5, borderColor: '#fff',
-    minWidth: 52, alignItems: 'center',
-  },
-  cmtSendText: { fontSize: 13, fontWeight: '900', color: '#fff' },
-});

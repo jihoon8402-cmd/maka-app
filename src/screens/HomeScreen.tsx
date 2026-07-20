@@ -1,30 +1,31 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
 import AnimatedBackground from '../components/AnimatedBackground';
 import CardGrid from '../components/CardGrid';
+import { PIX, FONT } from '../theme/arcade';
+import { PixIcon, GRID_STAR, GRID_COIN } from '../components/pixel/PixIcon';
 
-interface TickerSeg { text: string; color: string }
-interface TopUser   { nickname: string; level: number }
+// ── 공지 마퀴 (나중에 DB 연동 가능하도록 구조화) ──
+interface Notice { tag: string; text: string; tagColor: string }
 
-const STATIC_SEGS: TickerSeg[] = [
-  { text: '⭐ 비밀편지 11장 도착!   ',        color: '#333333' },
-  { text: '🎮 게임 친구 3명 대기 중   ',       color: '#333333' },
-  { text: '🔥 이번주 트렌드 업데이트   ',      color: '#333333' },
-  { text: '📚 새 4컷 만화 공개!   ',           color: '#333333' },
+// 더미 공지 — 나중에 supabase.from('notices')로 교체
+const NOTICES: Notice[] = [
+  { tag: 'EVENT',  text: '여름방학 4컷 공모전 접수중',       tagColor: PIX.coin },
+  { tag: '공지',    text: 'MAKA 이용규칙이 업데이트 되었어요', tagColor: PIX.tones[0] },
+  { tag: 'NEW',    text: '유튜브 추천 게시판이 새로 열렸어요',  tagColor: PIX.tones[1] },
+  { tag: '점검',    text: '7/20(일) 02:00~04:00 서버 점검',  tagColor: PIX.coinH },
 ];
-const MEDALS       = ['🏆', '🥈', '🥉'];
-const MEDAL_COLORS = ['#FFD700', '#C0C0C0', '#CD7F32'];
-const RANK_LABELS  = ['1위', '2위', '3위'];
 
 function LvBadge({ level }: { level: number | null }) {
   return (
     <View style={badge.outer}>
-      <Text style={badge.text}>{level === null ? 'LV.?' : `LV.${level}`}</Text>
+      <PixIcon grid={GRID_STAR} s={2} />
+      <Text style={badge.text}>{level === null ? 'LV?' : `LV${level}`}</Text>
     </View>
   );
 }
@@ -32,24 +33,19 @@ function LvBadge({ level }: { level: number | null }) {
 type Nav = StackNavigationProp<MainStackParamList>;
 
 export default function HomeScreen() {
-  const insets = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
   const tickerX          = useRef(new Animated.Value(0)).current;
   const tickerCycleWidth = useRef(0);
   const tickerAnim       = useRef<Animated.CompositeAnimation | null>(null);
   const [nickname, setNickname] = useState<string | null>(null);
   const [level, setLevel]       = useState<number | null>(null);
-  const [top3, setTop3]         = useState<TopUser[]>([]);
 
   // ── 웰컴 포인트 (최초 1회, 자동) ─────────────────────
   useEffect(() => {
     async function checkWelcome() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-
-      const { data } = await supabase.rpc('add_points', { p_action: 'welcome', p_amount: 50 });
-      // data: { success: true/false, new_points, new_level } or { success: false, reason: 'already_claimed' }
-      // RPC handles duplicate prevention, point increment, and level calculation atomically
+      await supabase.rpc('add_points', { p_action: 'welcome', p_amount: 50 });
     }
     checkWelcome();
   }, []);
@@ -72,38 +68,11 @@ export default function HomeScreen() {
     fetchProfile();
   }, []);
 
-  // TOP3 조회
-  useEffect(() => {
-    async function fetchTop3() {
-      const { data } = await supabase
-        .from('public_profiles')
-        .select('nickname, level, points')
-        .order('points', { ascending: false })
-        .limit(3);
-      setTop3((data ?? []) as TopUser[]);
-    }
-    fetchTop3();
-  }, []);
-
-  // 마퀴 세그먼트: 정적 내용 + TOP3 인터리브
-  const tickerSegs: TickerSeg[] = useMemo(() => {
-    const rankSegs: TickerSeg[] = top3.map((u, i) => ({
-      text:  `${MEDALS[i]} ${RANK_LABELS[i]} ${u.nickname} LV.${u.level}   `,
-      color: MEDAL_COLORS[i],
-    }));
-    // STATIC_SEGS 사이에 rankSegs를 한 개씩 끼워 넣음
-    const result: TickerSeg[] = [];
-    STATIC_SEGS.forEach((s, i) => {
-      result.push(s);
-      if (rankSegs[i]) result.push(rankSegs[i]);
-    });
-    return result;
-  }, [top3]);
-
+  // ── 공지 마퀴 ──
   function startTicker(cycleWidth: number) {
     tickerAnim.current?.stop();
     tickerX.setValue(0);
-    const duration = Math.max(10000, cycleWidth * 14); // ~70 px/s
+    const duration = Math.max(10000, cycleWidth * 14);
     tickerAnim.current = Animated.loop(
       Animated.timing(tickerX, {
         toValue: -cycleWidth,
@@ -115,15 +84,12 @@ export default function HomeScreen() {
     tickerAnim.current.start();
   }
 
-  // tickerSegs가 바뀔 때마다 추정 너비로 즉시 시작
-  // (onLayout이 정확한 너비로 재보정)
   useEffect(() => {
-    const approxWidth = tickerSegs.reduce((s, seg) => s + seg.text.length * 8, 0);
-    tickerCycleWidth.current = 0; // onLayout 재트리거 허용
+    const approxWidth = NOTICES.reduce((s, n) => s + (n.tag.length + n.text.length) * 8 + 40, 0);
+    tickerCycleWidth.current = 0;
     if (approxWidth > 0) startTicker(approxWidth);
-  }, [tickerSegs]);
+  }, []);
 
-  // 언마운트 시 정리
   useEffect(() => {
     return () => { tickerAnim.current?.stop(); };
   }, []);
@@ -136,16 +102,39 @@ export default function HomeScreen() {
       {/* 콘텐츠: top만 SafeArea — bottom은 ticker가 직접 처리 */}
       <SafeAreaView style={styles.safe} edges={['top']}>
 
-        {/* 헤더 */}
+        {/* 헤더: 게임 HUD */}
         <View style={styles.header}>
-          <TouchableOpacity style={styles.avatar} onPress={() => navigation.navigate('Profile')}>
+          {/* 좌: 아바타 */}
+          <TouchableOpacity style={styles.avatar} onPress={() => navigation.navigate('MainTabs', { screen: 'MyTab' } as any)}>
             <Text style={styles.avatarEmoji}>🦉</Text>
           </TouchableOpacity>
+
+          {/* 중앙: 로고 + 닉네임 */}
           <View style={styles.titleWrap}>
             <Text style={styles.titleMain}>MAKA</Text>
             <Text style={styles.titleSub}>{nickname ?? '마카'}</Text>
           </View>
+
+          {/* 우: LV 배지 */}
           <LvBadge level={level} />
+        </View>
+
+        {/* HUD 바: 코인 · 하트 · TIME */}
+        <View style={styles.hud}>
+          <View style={styles.hudItem}>
+            <PixIcon grid={GRID_COIN} s={2} />
+            <Text style={styles.hudText}>×{level != null ? level * 10 : '00'}</Text>
+          </View>
+          <View style={styles.hudDot} />
+          <View style={styles.hudItem}>
+            <Text style={styles.hudHeart}>♥</Text>
+            <Text style={styles.hudText}>×03</Text>
+          </View>
+          <View style={styles.hudDot} />
+          <View style={styles.hudItem}>
+            <Text style={styles.hudLabel}>TIME</Text>
+            <Text style={styles.hudText}>999</Text>
+          </View>
         </View>
 
         {/* 스크롤 */}
@@ -157,8 +146,8 @@ export default function HomeScreen() {
           <CardGrid />
         </ScrollView>
 
-        {/* 마퀴 — 하단 Safe Area 포함 (최소 34pt 확보) */}
-        <View style={[styles.ticker, { paddingBottom: Math.max(insets.bottom, 34) }]}>
+        {/* 마퀴 — 공지 전용 · 잉크색 배경 */}
+        <View style={styles.ticker}>
           <Animated.View
             style={{ flexDirection: 'row', transform: [{ translateX: tickerX }] }}
             onLayout={e => {
@@ -170,12 +159,14 @@ export default function HomeScreen() {
               }
             }}
           >
-            {/* 세그먼트를 2번 반복해 끊김 없는 루프 구현 */}
             {[0, 1].flatMap(rep =>
-              tickerSegs.map((seg, i) => (
-                <Text key={`${rep}-${i}`} style={[styles.tickerText, { color: seg.color }]}>
-                  {seg.text}
-                </Text>
+              NOTICES.map((n, i) => (
+                <View key={`${rep}-${i}`} style={styles.tickerItem}>
+                  <View style={[styles.tickerTag, { backgroundColor: n.tagColor }]}>
+                    <Text style={styles.tickerTagText}>{n.tag}</Text>
+                  </View>
+                  <Text style={styles.tickerText}>{n.text}</Text>
+                </View>
               ))
             )}
           </Animated.View>
@@ -189,30 +180,36 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#e0fdf4',
+    backgroundColor: PIX.skyTop,
   },
   safe: {
     flex: 1,
     backgroundColor: 'transparent',
   },
+
+  /* ── 헤더 ── */
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.75)',
-    borderBottomWidth: 1.5,
-    borderBottomColor: 'rgba(0,0,0,0.15)',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    backgroundColor: 'rgba(57,167,240,0.85)',
+    borderBottomWidth: 3,
+    borderBottomColor: PIX.ink,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
   },
   avatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#FF8C00',
-    borderWidth: 2,
-    borderColor: '#000000',
+    width: 34,
+    height: 34,
+    borderRadius: 0,
+    backgroundColor: PIX.coin,
+    borderWidth: 3,
+    borderColor: PIX.ink,
     alignItems: 'center',
     justifyContent: 'center',
+    ...Platform.select({
+      ios: { shadowColor: PIX.ink, shadowOffset: { width: 2, height: 2 }, shadowOpacity: 1, shadowRadius: 0 },
+      android: { elevation: 4 },
+    }),
   },
   avatarEmoji: { fontSize: 17 },
   titleWrap: {
@@ -220,53 +217,118 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   titleMain: {
-    fontFamily: 'sans-serif-condensed',
-    fontSize: 20,
-    fontWeight: '900',
-    color: '#000000',
-    letterSpacing: 2,
+    fontFamily: FONT.pixEN,
+    fontSize: 22,
+    color: PIX.cloud,
+    letterSpacing: 3,
+    ...Platform.select({
+      ios: { textShadowColor: PIX.ink, textShadowOffset: { width: 2, height: 2 }, textShadowRadius: 0 },
+      android: { textShadowColor: PIX.ink, textShadowOffset: { width: 2, height: 2 }, textShadowRadius: 1 },
+    }),
   },
   titleSub: {
+    fontFamily: FONT.pixKR,
     fontSize: 11,
-    fontWeight: '600',
-    color: '#666666',
-    letterSpacing: 1.5,
-    marginTop: -1,
+    color: PIX.coinH,
+    letterSpacing: 1,
+    marginTop: 1,
   },
+
+  /* ── HUD 바 ── */
+  hud: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: PIX.ink,
+    paddingVertical: 5,
+    paddingHorizontal: 16,
+    gap: 10,
+  },
+  hudItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  hudDot: {
+    width: 3,
+    height: 3,
+    backgroundColor: PIX.cloud,
+    opacity: 0.4,
+  },
+  hudHeart: {
+    fontSize: 14,
+    color: PIX.accent,
+  },
+  hudLabel: {
+    fontFamily: FONT.pixEN,
+    fontSize: 10,
+    color: PIX.coin,
+  },
+  hudText: {
+    fontFamily: FONT.pixEN,
+    fontSize: 11,
+    color: PIX.cloud,
+  },
+
+  /* ── 스크롤 ── */
   scroll: { flex: 1 },
   content: {
     paddingHorizontal: 10,
     paddingVertical: 14,
   },
+
+  /* ── 마퀴 (잉크색 배경 · 공지 전용) ── */
   ticker: {
-    backgroundColor: 'rgba(255,255,255,0.75)',
-    borderTopWidth: 1.5,
-    borderTopColor: 'rgba(0,0,0,0.15)',
-    paddingTop: 7,
+    backgroundColor: PIX.marqueeBar,
+    borderTopWidth: 3,
+    borderTopColor: PIX.ink,
+    paddingVertical: 7,
     overflow: 'hidden',
   },
+  tickerItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    paddingLeft: 14,
+  } as any,
+  tickerTag: {
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderWidth: 2,
+    borderColor: PIX.tones[0],
+  },
+  tickerTagText: {
+    fontFamily: FONT.pixKR,
+    fontSize: 11,
+    color: PIX.ink,
+  },
   tickerText: {
-    fontSize: 13,
-    fontWeight: '700',
-    letterSpacing: 0.3,
+    fontFamily: FONT.pixKR,
+    fontSize: 11,
+    color: PIX.tones[0],
   } as any,
 });
 
 const badge = StyleSheet.create({
   outer: {
-    backgroundColor: '#ff2d55',
-    borderWidth: 2,
-    borderColor: '#000000',
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 5,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 4,
+    backgroundColor: PIX.coin,
+    borderWidth: 3,
+    borderColor: PIX.ink,
+    borderRadius: 0,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    ...Platform.select({
+      ios: { shadowColor: PIX.ink, shadowOffset: { width: 2, height: 2 }, shadowOpacity: 1, shadowRadius: 0 },
+      android: { elevation: 4 },
+    }),
   },
   text: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: '#FFFFFF',
+    fontFamily: FONT.pixEN,
+    fontSize: 10,
+    color: PIX.ink,
     letterSpacing: 0.5,
   },
 });

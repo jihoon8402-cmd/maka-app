@@ -48,3 +48,6 @@ yarn-error.*
 *.apk
 *.aab
 *.ipa
+
+# design reference (30MB+)
+design/*.html

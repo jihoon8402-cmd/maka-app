@@ -8,7 +8,7 @@ import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
-import AnimatedBackground from '../components/AnimatedBackground';
+// AnimatedBackground 제거 — 탭 전환 성능 개선
 
 interface Profile {
   nickname: string;
@@ -265,15 +265,11 @@ export default function ProfileScreen() {
 
   return (
     <View style={styles.root}>
-      <AnimatedBackground />
-
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
 
-        {/* 헤더 */}
+        {/* 헤더 — 탭 화면이므로 뒤로가기 없음 */}
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-            <Text style={styles.backText}>← 뒤로</Text>
-          </TouchableOpacity>
+          <View style={styles.backBtn} />
           <Text style={styles.headerTitle}>내 프로필</Text>
           <View style={styles.headerRight} />
         </View>

@@ -8,8 +8,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import AnimatedBackground from '../../components/AnimatedBackground';
+import { PixBox } from '../../components/pixel';
 import { supabase } from '../../services/supabase';
 import { AuthStackParamList } from '../../navigation/types';
+import { PIX, FONT } from '../../theme/arcade';
 
 type Nav = StackNavigationProp<AuthStackParamList, 'SignUp'>;
 
@@ -42,14 +44,14 @@ function toKoreanError(msg: string): string {
 export default function SignUpScreen() {
   const navigation = useNavigation<Nav>();
 
-  const [email, setEmail]                   = useState('');
-  const [password, setPassword]             = useState('');
+  const [email, setEmail]                     = useState('');
+  const [password, setPassword]               = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
-  const [nickname, setNickname]             = useState('');
-  const [birthday, setBirthday]             = useState('');
-  const [loading, setLoading]               = useState(false);
-  const [error, setError]                   = useState('');
-  const [success, setSuccess]               = useState(false);
+  const [nickname, setNickname]               = useState('');
+  const [birthday, setBirthday]               = useState('');
+  const [loading, setLoading]                 = useState(false);
+  const [error, setError]                     = useState('');
+  const [success, setSuccess]                 = useState(false);
 
   function onBirthdayChange(text: string) {
     setError('');
@@ -103,129 +105,148 @@ export default function SignUpScreen() {
     setLoading(false);
   }
 
-  // ── 회원가입 성공 화면 ──────────────────────────────────
+  // ── 회원가입 성공 화면 ──
   if (success) {
     return (
-      <View style={styles.root}>
+      <View style={s.root}>
         <AnimatedBackground />
-        <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-          <View style={styles.successWrap}>
-            <Text style={styles.successEmoji}>✉️</Text>
-            <Text style={styles.successTitle}>이메일을 확인해주세요!</Text>
-            <Text style={styles.successDesc}>
-              {email}로 인증 메일을 보냈어요.{'\n'}
-              메일함을 확인하고 인증을 완료하면{'\n'}
-              로그인할 수 있어요.
-            </Text>
-            <TouchableOpacity style={styles.btn} onPress={() => navigation.navigate('Login')} activeOpacity={0.85}>
-              <Text style={styles.btnText}>로그인 화면으로</Text>
-            </TouchableOpacity>
+        <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+          <View style={s.successWrap}>
+            <PixBox deep bg="rgba(255,255,255,0.94)" style={s.successCard}>
+              <Text style={s.successIcon}>✉️</Text>
+              <Text style={s.successTitle}>이메일을 확인해주세요!</Text>
+              <Text style={s.successDesc}>
+                {email}로 인증 메일을 보냈어요.{'\n'}
+                메일함을 확인하고 인증을 완료하면{'\n'}
+                로그인할 수 있어요.
+              </Text>
+              <TouchableOpacity style={s.btn} onPress={() => navigation.navigate('Login')} activeOpacity={0.85}>
+                <Text style={s.btnText}>로그인 화면으로</Text>
+              </TouchableOpacity>
+            </PixBox>
           </View>
         </SafeAreaView>
       </View>
     );
   }
 
-  // ── 회원가입 폼 ──────────────────────────────────────────
+  // ── 회원가입 폼 ──
   return (
-    <View style={styles.root}>
+    <View style={s.root}>
       <AnimatedBackground />
-      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.kav}
+          style={s.kav}
         >
           <ScrollView
-            contentContainerStyle={styles.scroll}
+            contentContainerStyle={s.scroll}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
-            <View style={styles.logoWrap}>
-              <Text style={styles.logoText}>MAKA</Text>
-              <Text style={styles.logoSub}>새 계정 만들기</Text>
+            {/* ── 로고 ── */}
+            <View style={s.logoWrap}>
+              <Text style={s.logoText}>MAKA</Text>
+              <Text style={s.logoSub}>새 계정 만들기</Text>
             </View>
 
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>회원가입</Text>
+            {/* ── 폼 카드 ── */}
+            <PixBox deep bg="rgba(255,255,255,0.92)" style={s.card}>
+              <Text style={s.cardTitle}>회원가입</Text>
 
-              {!!error && <Text style={styles.errorText}>{error}</Text>}
+              {!!error && (
+                <View style={s.errorBox}>
+                  <Text style={s.errorText}>{error}</Text>
+                </View>
+              )}
 
-              <TextInput
-                style={styles.input}
-                placeholder="이메일"
-                placeholderTextColor="#aaa"
-                value={email}
-                onChangeText={t => { setEmail(t); setError(''); }}
-                autoCapitalize="none"
-                keyboardType="email-address"
-                returnKeyType="next"
-              />
-              <TextInput
-                style={styles.input}
-                placeholder="비밀번호 (6자 이상)"
-                placeholderTextColor="#aaa"
-                value={password}
-                onChangeText={t => { setPassword(t); setError(''); }}
-                secureTextEntry
-                returnKeyType="next"
-              />
-              <TextInput
-                style={styles.input}
-                placeholder="비밀번호 확인"
-                placeholderTextColor="#aaa"
-                value={passwordConfirm}
-                onChangeText={t => { setPasswordConfirm(t); setError(''); }}
-                secureTextEntry
-                returnKeyType="next"
-              />
-              <TextInput
-                style={styles.input}
-                placeholder="닉네임"
-                placeholderTextColor="#aaa"
-                value={nickname}
-                onChangeText={t => { setNickname(t); setError(''); }}
-                returnKeyType="next"
-                maxLength={12}
-              />
-
-              {/* 생년월일 자동 포맷 입력 */}
-              <View>
+              <View style={s.inputWrap}>
                 <TextInput
-                  style={styles.input}
-                  placeholder="생년월일  ·  20000115 입력 시 자동 포맷"
-                  placeholderTextColor="#aaa"
-                  value={birthday}
-                  onChangeText={onBirthdayChange}
-                  keyboardType="number-pad"
-                  returnKeyType="done"
-                  maxLength={10}
+                  style={s.input}
+                  placeholder="이메일"
+                  placeholderTextColor="#999"
+                  value={email}
+                  onChangeText={t => { setEmail(t); setError(''); }}
+                  autoCapitalize="none"
+                  keyboardType="email-address"
+                  returnKeyType="next"
                 />
-                <Text style={styles.inputHint}>
-                  숫자만 입력하면 자동으로 YYYY-MM-DD 형식으로 변환돼요 · 만 14세 이상만 가입 가능
+              </View>
+              <View style={s.inputWrap}>
+                <TextInput
+                  style={s.input}
+                  placeholder="비밀번호 (6자 이상)"
+                  placeholderTextColor="#999"
+                  value={password}
+                  onChangeText={t => { setPassword(t); setError(''); }}
+                  secureTextEntry
+                  returnKeyType="next"
+                />
+              </View>
+              <View style={s.inputWrap}>
+                <TextInput
+                  style={s.input}
+                  placeholder="비밀번호 확인"
+                  placeholderTextColor="#999"
+                  value={passwordConfirm}
+                  onChangeText={t => { setPasswordConfirm(t); setError(''); }}
+                  secureTextEntry
+                  returnKeyType="next"
+                />
+              </View>
+              <View style={s.inputWrap}>
+                <TextInput
+                  style={s.input}
+                  placeholder="닉네임"
+                  placeholderTextColor="#999"
+                  value={nickname}
+                  onChangeText={t => { setNickname(t); setError(''); }}
+                  returnKeyType="next"
+                  maxLength={12}
+                />
+              </View>
+
+              {/* 생년월일 */}
+              <View>
+                <View style={s.inputWrap}>
+                  <TextInput
+                    style={s.input}
+                    placeholder="생년월일  ·  20000115"
+                    placeholderTextColor="#999"
+                    value={birthday}
+                    onChangeText={onBirthdayChange}
+                    keyboardType="number-pad"
+                    returnKeyType="done"
+                    maxLength={10}
+                  />
+                </View>
+                <Text style={s.inputHint}>
+                  숫자만 입력 → 자동 YYYY-MM-DD 변환 · 만 14세 이상만 가입 가능
                 </Text>
               </View>
 
+              {/* 가입 버튼 */}
               <TouchableOpacity
-                style={[styles.btn, loading && styles.btnDisabled]}
+                style={[s.btn, loading && s.btnDisabled]}
                 onPress={handleSignUp}
                 disabled={loading}
                 activeOpacity={0.85}
               >
                 {loading
                   ? <ActivityIndicator color="#fff" />
-                  : <Text style={styles.btnText}>회원가입</Text>
+                  : <Text style={s.btnText}>회원가입</Text>
                 }
               </TouchableOpacity>
 
-              <View style={styles.divider} />
+              <View style={s.divider} />
 
               <TouchableOpacity onPress={() => navigation.navigate('Login')}>
-                <Text style={styles.linkText}>
+                <Text style={s.linkText}>
                   이미 계정이 있으신가요?{'  '}
-                  <Text style={styles.linkBold}>로그인</Text>
+                  <Text style={s.linkBold}>로그인</Text>
                 </Text>
               </TouchableOpacity>
-            </View>
+            </PixBox>
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -233,134 +254,145 @@ export default function SignUpScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#e0fdf4' },
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: PIX.skyBot },
   safe: { flex: 1, backgroundColor: 'transparent' },
   kav: { flex: 1 },
   scroll: {
     flexGrow: 1,
     justifyContent: 'center',
     paddingHorizontal: 24,
-    paddingVertical: 40,
+    paddingVertical: 32,
   },
-  logoWrap: { alignItems: 'center', marginBottom: 32 },
+
+  /* 로고 */
+  logoWrap: { alignItems: 'center', marginBottom: 24 },
   logoText: {
+    fontFamily: FONT.pixEN,
     fontSize: 48,
-    fontWeight: '900',
-    fontStyle: 'italic',
-    color: '#000',
-    letterSpacing: 4,
+    color: PIX.ink,
+    letterSpacing: 6,
+    textShadowColor: 'rgba(0,0,0,0.18)',
+    textShadowOffset: { width: 3, height: 3 },
+    textShadowRadius: 0,
   },
   logoSub: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#555',
-    marginTop: 4,
+    fontFamily: FONT.pixKR,
+    fontSize: 14,
+    color: PIX.ink,
+    marginTop: 6,
+    opacity: 0.7,
   },
-  card: {
-    backgroundColor: 'rgba(255,255,255,0.92)',
-    borderRadius: 12,
-    borderWidth: 2.5,
-    borderColor: '#000',
-    padding: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 6,
-    gap: 12,
-  },
+
+  /* 카드 */
+  card: { padding: 20, gap: 12 },
   cardTitle: {
-    fontSize: 20,
-    fontWeight: '900',
-    color: '#000',
-    letterSpacing: 1,
-    marginBottom: 4,
+    fontFamily: FONT.pixKR,
+    fontSize: 18,
+    color: PIX.ink,
+    marginBottom: 2,
+  },
+
+  /* 에러 */
+  errorBox: {
+    backgroundColor: 'rgba(229,83,60,0.1)',
+    borderWidth: 2,
+    borderColor: PIX.accent,
+    padding: 10,
   },
   errorText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#ff2d55',
-    backgroundColor: 'rgba(255,45,85,0.08)',
-    borderRadius: 6,
-    padding: 10,
-    lineHeight: 18,
+    fontFamily: FONT.pixKR,
+    fontSize: 13,
+    color: PIX.accent,
+    lineHeight: 19,
   },
-  input: {
-    height: 48,
-    borderWidth: 2,
-    borderColor: '#000',
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#000',
+
+  /* 입력 필드 */
+  inputWrap: {
+    borderWidth: 3,
+    borderColor: PIX.ink,
     backgroundColor: '#fff',
   },
-  inputHint: {
-    fontSize: 10,
-    color: '#888',
-    fontWeight: '600',
-    marginTop: 4,
-    marginLeft: 4,
-    lineHeight: 15,
+  input: {
+    height: 46,
+    paddingHorizontal: 14,
+    fontFamily: FONT.pixKR,
+    fontSize: 14,
+    color: PIX.ink,
   },
+  inputHint: {
+    fontFamily: FONT.pixKR,
+    fontSize: 11,
+    color: PIX.ink,
+    opacity: 0.5,
+    marginTop: 5,
+    marginLeft: 2,
+    lineHeight: 16,
+  },
+
+  /* 버튼 */
   btn: {
     height: 50,
-    backgroundColor: '#ff2d55',
-    borderRadius: 8,
-    borderWidth: 2.5,
-    borderColor: '#000',
+    backgroundColor: PIX.accent,
+    borderWidth: 3,
+    borderColor: PIX.ink,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 3, height: 3 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 4,
     marginTop: 4,
+    ...Platform.select({
+      ios: { shadowColor: PIX.ink, shadowOffset: { width: 4, height: 4 }, shadowOpacity: 1, shadowRadius: 0 },
+      android: { elevation: 6 },
+    }),
   },
   btnDisabled: { opacity: 0.6 },
   btnText: {
-    fontSize: 15,
-    fontWeight: '900',
+    fontFamily: FONT.pixKR,
+    fontSize: 16,
     color: '#fff',
-    letterSpacing: 1,
+    letterSpacing: 2,
   },
+
+  /* 하단 */
   divider: {
-    height: 1.5,
-    backgroundColor: 'rgba(0,0,0,0.1)',
-    marginVertical: 4,
+    height: 2,
+    backgroundColor: 'rgba(20,36,59,0.1)',
+    marginVertical: 2,
   },
   linkText: {
     textAlign: 'center',
+    fontFamily: FONT.pixKR,
     fontSize: 13,
-    color: '#555',
-    fontWeight: '600',
+    color: PIX.ink,
+    opacity: 0.7,
   },
   linkBold: {
-    color: '#ff2d55',
-    fontWeight: '900',
+    color: PIX.accent,
+    opacity: 1,
   },
+
+  /* 성공 화면 */
   successWrap: {
     flex: 1,
-    alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 32,
-    gap: 16,
+    paddingHorizontal: 28,
   },
-  successEmoji: { fontSize: 64 },
+  successCard: {
+    padding: 28,
+    alignItems: 'center',
+    gap: 14,
+  },
+  successIcon: { fontSize: 56 },
   successTitle: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: '#000',
-    letterSpacing: 0.5,
+    fontFamily: FONT.pixKR,
+    fontSize: 18,
+    color: PIX.ink,
   },
   successDesc: {
-    fontSize: 14,
-    color: '#555',
-    fontWeight: '600',
+    fontFamily: FONT.pixKR,
+    fontSize: 13,
+    color: PIX.ink,
+    opacity: 0.7,
     textAlign: 'center',
-    lineHeight: 22,
+    lineHeight: 20,
   },
 });

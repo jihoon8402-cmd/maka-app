@@ -3,9 +3,19 @@ export type AuthStackParamList = {
   SignUp: undefined;
 };
 
+// 하단 탭 네비게이터
+export type TabParamList = {
+  HomeTab: undefined;
+  PopularTab: undefined;
+  WriteTab: undefined;   // 가짜 탭 — 모달만 열림
+  MyTab: undefined;
+};
+
 export type MainStackParamList = {
+  MainTabs: undefined;
   Home: undefined;
   Profile: undefined;
+  Popular: undefined;
   Comic: undefined;
   GameTip: undefined;
   Worry: undefined;

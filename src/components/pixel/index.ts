@@ -1,0 +1,8 @@
+export { default as PixBox } from './PixBox';
+export { PixIcon, ICONS } from './PixIcon';
+export {
+  GRID_COIN, GRID_COMIC, GRID_CONTROLLER, GRID_SHIRT,
+  GRID_CHAT, GRID_FRIENDS, GRID_PIN, GRID_BOOK,
+  GRID_BULB, GRID_TMI, GRID_TV, GRID_GIFT, GRID_STAR, GRID_HEART,
+  GRID_PEN, GRID_CLOUD, GRID_PIPE, GRID_BLOCK,
+} from './PixIcon';

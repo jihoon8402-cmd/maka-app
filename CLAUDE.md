@@ -22,12 +22,26 @@ There is no lint or test script configured yet.
 
 ## Architecture
 
-This is a bare-minimum Expo project. The entry point is `index.ts`, which registers `App.tsx` as the root component via `registerRootComponent`. All app logic currently lives in `App.tsx`.
+Entry point `index.ts` → `App.tsx` → `AppNavigator` (Auth/Main 분기) → `TabNavigator` (홈/인기/글쓰기/마이).
 
-- `app.json` — Expo config (app name, icons, splash, platform settings)
-- `index.ts` — entry point, registers root component
-- `App.tsx` — root React Native component
-- `assets/` — static images (icon, splash, adaptive icon, favicon)
+```
+src/
+├── components/          # 공유 컴포넌트 (AnimatedBackground, CardGrid, pixel/)
+├── navigation/          # AppNavigator, TabNavigator, types.ts
+├── screens/             # 게시판별 Screen/Detail/Write + auth/ + Home/Profile/Popular
+├── services/            # supabase.ts, youtube.ts
+├── styles/              # listScreen.ts(게시판 공유), detailScreen.ts
+├── theme/               # arcade.ts (PIX 컬러, FONT, ICON_MAP)
+└── utils/               # contentFilter.ts, report.ts
+```
+
+- 게시판 목록 화면은 `src/styles/listScreen.ts`의 공유 스타일 사용
+- 카테고리별 색상: `CAT_COLORS` 맵 + `chipInk()` 자동 대비 함수
+- 픽셀 아이콘: `src/components/pixel/PixIcon.tsx` (ICONS 객체 + GRID_* 배열)
+- 디자인 참조: `design/MAKA (standalone)1.html` (31MB 번들 HTML)
+
+### 컨텍스트 이어받기
+`HANDOFF.md` 파일에 전체 작업 맥락, 미커밋 내역, TODO가 정리되어 있음. 다른 PC에서 작업 재개 시 "HANDOFF.md 읽고 컨텍스트 파악해줘" 라고 하면 됨.
 
 ## 에이전트 팀 구조
 

@@ -202,6 +202,12 @@ DROP POLICY IF EXISTS "Enable read access for all users" ON tips;
 CREATE POLICY "로그인 사용자 조회" ON tips FOR SELECT
   TO authenticated USING (true);
 
+CREATE POLICY "어드민만 작성" ON tips FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND is_admin = true)
+  );
+
 CREATE POLICY "어드민만 수정" ON tips FOR UPDATE
   TO authenticated
   USING (EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND is_admin = true));

@@ -2,7 +2,7 @@ import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   View, Text, StyleSheet, TouchableOpacity,
-  FlatList, Image, ScrollView, ActivityIndicator, Linking, Alert,
+  FlatList, Image, ScrollView, ActivityIndicator, Linking, Alert, Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -16,15 +16,48 @@ type Nav = StackNavigationProp<MainStackParamList>;
 const CATS = ['전체', '게임', '음악', '웃긴영상', '공부', '기타'] as const;
 type Cat = typeof CATS[number];
 
-const CAT_COLORS: Record<string, string> = {
-  '게임': '#ff7043', '음악': '#ba68c8', '웃긴영상': '#ffd54f',
-  '공부': '#4dd0e1', '기타': '#a5d6a7',
-};
+import { CAT_COLORS as CC_MAP, chipInk } from '../styles/listScreen';
+
+const CAT_COLORS: Record<string, string> = CC_MAP.youtube;
 
 interface Video {
   id: string; title: string; url: string;
   thumbnail_url: string | null; category: string;
-  likes: number; created_at: string;
+  likes: number;
+}
+
+const PAGE_SIZE = 20;
+
+/* ── 스켈레톤 ── */
+function SkeletonVideoCard() {
+  const opacity = React.useRef(new Animated.Value(0.3)).current;
+  React.useEffect(() => {
+    const anim = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, { toValue: 1, duration: 600, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0.3, duration: 600, useNativeDriver: true }),
+      ]),
+    );
+    anim.start();
+    return () => anim.stop();
+  }, []);
+  return (
+    <View style={styles.card}>
+      <Animated.View style={[styles.thumb, { backgroundColor: '#3a1515', opacity }]} />
+      <View style={{ padding: 12, gap: 8 }}>
+        <Animated.View style={{ height: 12, width: '40%', backgroundColor: '#3a1515', borderRadius: 4, opacity }} />
+        <Animated.View style={{ height: 14, width: '90%', backgroundColor: '#3a1515', borderRadius: 4, opacity }} />
+      </View>
+    </View>
+  );
+}
+
+function SkeletonList() {
+  return (
+    <View style={{ paddingHorizontal: 12, paddingTop: 12, gap: 14 }}>
+      {[0,1,2].map(i => <SkeletonVideoCard key={i} />)}
+    </View>
+  );
 }
 
 function VideoCard({ item, onPress }: { item: Video; onPress: () => void }) {
@@ -32,7 +65,8 @@ function VideoCard({ item, onPress }: { item: Video; onPress: () => void }) {
   return (
     <TouchableOpacity style={styles.card} activeOpacity={0.88} onPress={onPress}>
       {item.thumbnail_url ? (
-        <Image source={{ uri: item.thumbnail_url }} style={styles.thumb} resizeMode="cover" />
+        <Image source={{ uri: item.thumbnail_url }} style={styles.thumb}
+          resizeMode="cover" />
       ) : (
         <View style={[styles.thumb, styles.thumbPlaceholder]}>
           <Text style={styles.thumbEmoji}>▶️</Text>
@@ -61,6 +95,8 @@ export default function YoutubeScreen() {
   const [error, setError]     = useState<string | null>(null);
   const [cat, setCat]         = useState<Cat>('전체');
   const [isAdmin, setIsAdmin] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   useEffect(() => { checkAdmin(); }, []);
 
@@ -77,21 +113,33 @@ export default function YoutubeScreen() {
     setIsAdmin(data?.is_admin === true);
   }
 
-  async function autoFetchAndLoad() {
-    setLoading(true);
-    setError(null);
-    try {
-      await fetchAndSaveTrendingVideos();
-    } catch {
-      // API 실패해도 기존 DB 데이터는 표시
+  async function autoFetchAndLoad(reset = true) {
+    if (reset) { setLoading(true); setError(null); setHasMore(true); }
+    else { setLoadingMore(true); }
+
+    if (reset) {
+      try { await fetchAndSaveTrendingVideos(); } catch { /* DB fallback */ }
     }
+
+    const from = reset ? 0 : videos.length;
     const { data, error: dbErr } = await supabase
       .from('youtube_videos')
-      .select('id, title, url, thumbnail_url, category, likes, created_at')
-      .order('created_at', { ascending: false });
+      .select('id, title, url, thumbnail_url, category, likes')
+      .order('created_at', { ascending: false })
+      .range(from, from + PAGE_SIZE - 1);
+
     if (dbErr) setError(dbErr.message);
-    else setVideos((data ?? []) as Video[]);
+    else {
+      const rows = (data ?? []) as Video[];
+      setVideos(prev => reset ? rows : [...prev, ...rows]);
+      if (rows.length < PAGE_SIZE) setHasMore(false);
+    }
     setLoading(false);
+    setLoadingMore(false);
+  }
+
+  function handleEndReached() {
+    if (!loadingMore && hasMore && !loading) autoFetchAndLoad(false);
   }
 
   const filtered = useMemo(() =>
@@ -117,15 +165,19 @@ export default function YoutubeScreen() {
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false}
           style={styles.tabScroll} contentContainerStyle={styles.tabContent}>
-          {CATS.map(c => (
-            <TouchableOpacity key={c} style={[styles.tab, cat === c && styles.tabActive]}
-              activeOpacity={0.8} onPress={() => setCat(c)}>
-              <Text style={[styles.tabText, cat === c && styles.tabTextActive]}>{c}</Text>
-            </TouchableOpacity>
-          ))}
+          {CATS.map(c => {
+            const tc = CAT_COLORS[c] ?? CAT_COLORS['전체'];
+            return (
+              <TouchableOpacity key={c}
+                style={[styles.tab, cat === c && { backgroundColor: tc, borderColor: tc }]}
+                activeOpacity={0.8} onPress={() => setCat(c)}>
+                <Text style={[styles.tabText, cat === c && { color: chipInk(tc) }]}>{c}</Text>
+              </TouchableOpacity>
+            );
+          })}
         </ScrollView>
 
-        {loading && <View style={styles.center}><ActivityIndicator size="large" color="#ff5252" /></View>}
+        {loading && <SkeletonList />}
         {!loading && error && (
           <View style={styles.center}>
             <Text style={styles.stateEmoji}>😢</Text><Text style={styles.errorText}>{error}</Text>
@@ -146,7 +198,15 @@ export default function YoutubeScreen() {
             }
             contentContainerStyle={styles.list}
             showsVerticalScrollIndicator={false}
-            onRefresh={autoFetchAndLoad} refreshing={loading}
+            onRefresh={() => autoFetchAndLoad(true)} refreshing={loading}
+            onEndReached={handleEndReached}
+            onEndReachedThreshold={0.5}
+            ListFooterComponent={loadingMore ? (
+              <View style={{ paddingVertical: 16, alignItems: 'center' }}>
+                <ActivityIndicator size="small" color="#ff5252" />
+              </View>
+            ) : null}
+            removeClippedSubviews
           />
         )}
 

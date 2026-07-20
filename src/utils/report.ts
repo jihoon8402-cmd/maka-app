@@ -4,7 +4,7 @@ import { supabase } from '../services/supabase';
 export type ReportTargetType =
   | 'worry' | 'worry_comment' | 'tmi' | 'book_review'
   | 'game_friend' | 'game_tip' | 'fashion_post' | 'tip'
-  | 'post_comment' | 'hotplace';
+  | 'post_comment' | 'hotplace' | 'manga';
 
 async function submitReport(
   targetType: ReportTargetType,

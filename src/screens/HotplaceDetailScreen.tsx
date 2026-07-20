@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity,
-  ScrollView, Image, ActivityIndicator, Dimensions,
+  ScrollView, Image, ActivityIndicator, Dimensions, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -35,8 +35,13 @@ export default function HotplaceDetailScreen() {
   const [error, setError]       = useState<string | null>(null);
   const [liked, setLiked]       = useState(false);
   const [likeCount, setLikeCount] = useState(0);
+  const [isAdmin, setIsAdmin]   = useState(false);
 
   useEffect(() => {
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      if (user) supabase.from('profiles').select('is_admin').eq('id', user.id).maybeSingle()
+        .then(({ data }) => setIsAdmin(data?.is_admin === true));
+    });
     async function fetchPlace() {
       const { data, error: dbErr } = await supabase
         .from('hotplaces')
@@ -68,6 +73,17 @@ export default function HotplaceDetailScreen() {
     if (place) showReportDialog('hotplace', place.id);
   }
 
+  async function handleDelete() {
+    Alert.alert('글 삭제', '이 글을 정말 삭제하시겠습니까?', [
+      { text: '취소', style: 'cancel' },
+      { text: '삭제', style: 'destructive', onPress: async () => {
+        const { data, error } = await supabase.rpc('admin_delete_post', { p_table: 'hotplaces', p_id: params.id });
+        if (error) Alert.alert('삭제 실패', error.message);
+        else navigation.goBack();
+      }},
+    ]);
+  }
+
   return (
     <View style={styles.root}>
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
@@ -78,9 +94,15 @@ export default function HotplaceDetailScreen() {
             <Text style={styles.backText}>← 뒤로</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle} numberOfLines={1}>핫플 &amp; 여행</Text>
-          <TouchableOpacity onPress={handleReport} style={styles.headerRight}>
-            <Text style={{ fontSize: 12, fontWeight: '700', color: '#5a7a9a', textAlign: 'right' }}>신고</Text>
-          </TouchableOpacity>
+          {isAdmin ? (
+            <TouchableOpacity onPress={handleDelete} style={styles.headerRight}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#E53935', textAlign: 'right' }}>삭제</Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity onPress={handleReport} style={styles.headerRight}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#5a7a9a', textAlign: 'right' }}>신고</Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         {/* 로딩 */}

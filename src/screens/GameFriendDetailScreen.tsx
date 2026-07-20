@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity,
+  View, Text, TouchableOpacity,
   ScrollView, TextInput, ActivityIndicator,
-  KeyboardAvoidingView, Platform,
+  KeyboardAvoidingView, Platform, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -10,14 +10,10 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
 import { showReportDialog } from '../utils/report';
+import { detailStyles as d } from '../styles/detailScreen';
 
 type Nav   = StackNavigationProp<MainStackParamList>;
 type Route = RouteProp<MainStackParamList, 'GameFriendDetail'>;
-
-const GAME_COLORS: Record<string, string> = {
-  '로블록스': '#ff7043', '마인크래프트': '#4dd0e1',
-  '브롤스타즈': '#ffd54f', '기타': '#a5d6a7',
-};
 
 interface Post {
   id: string; title: string; game_name: string;
@@ -30,8 +26,18 @@ interface Comment {
 }
 
 function formatDate(iso: string) {
-  const d = new Date(iso);
-  return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
+  const dt = new Date(iso);
+  return `${dt.getFullYear()}.${String(dt.getMonth()+1).padStart(2,'0')}.${String(dt.getDate()).padStart(2,'0')}`;
+}
+
+function timeAgo(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return '방금 전';
+  if (mins < 60) return `${mins}분 전`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}시간 전`;
+  return `${Math.floor(hours / 24)}일 전`;
 }
 
 export default function GameFriendDetailScreen() {
@@ -44,10 +50,15 @@ export default function GameFriendDetailScreen() {
   const [commentText, setCommentText] = useState('');
   const [submitting, setSubmitting]   = useState(false);
   const [myId, setMyId] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     fetchAll();
-    supabase.auth.getUser().then(({ data: { user } }) => setMyId(user?.id ?? null));
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      setMyId(user?.id ?? null);
+      if (user) supabase.from('profiles').select('is_admin').eq('id', user.id).maybeSingle()
+        .then(({ data }) => setIsAdmin(data?.is_admin === true));
+    });
   }, [params.id]);
 
   async function fetchAll() {
@@ -70,6 +81,17 @@ export default function GameFriendDetailScreen() {
     if (post) showReportDialog('game_friend', post.id);
   }
 
+  async function handleDelete() {
+    Alert.alert('글 삭제', '이 글을 정말 삭제하시겠습니까?', [
+      { text: '취소', style: 'cancel' },
+      { text: '삭제', style: 'destructive', onPress: async () => {
+        const { data, error } = await supabase.rpc('admin_delete_post', { p_table: 'game_friends', p_id: params.id });
+        if (error) Alert.alert('삭제 실패', error.message);
+        else navigation.goBack();
+      }},
+    ]);
+  }
+
   async function submitComment() {
     if (!commentText.trim() || !myId) return;
     setSubmitting(true);
@@ -83,135 +105,84 @@ export default function GameFriendDetailScreen() {
   }
 
   return (
-    <View style={styles.root}>
-      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-            <Text style={styles.backText}>← 뒤로</Text>
+    <View style={d.root}>
+      <SafeAreaView style={d.safe} edges={['top', 'bottom']}>
+
+        <View style={d.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={d.backBox}>
+            <Text style={d.backIcon}>◀</Text>
           </TouchableOpacity>
-          <Text style={styles.headerTitle} numberOfLines={1}>게임 친구 구하기</Text>
-          <TouchableOpacity onPress={handleReport} style={styles.headerRight}>
-            <Text style={{ fontSize: 12, fontWeight: '700', color: '#7a8bb0', textAlign: 'right' }}>신고</Text>
-          </TouchableOpacity>
+          <Text style={d.headerTitle}>글 읽기</Text>
         </View>
 
-        {loading && <View style={styles.center}><ActivityIndicator size="large" color="#4a9eff" /></View>}
+        {loading && <View style={d.center}><ActivityIndicator size="large" color="#171717" /></View>}
 
         {!loading && post && (
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-            <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={d.kav}>
+
+            <ScrollView style={d.scroll} contentContainerStyle={d.scrollContent}
               showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
 
-              {/* 게시글 */}
-              <View style={styles.postSection}>
-                <View style={[styles.gameTag, { backgroundColor: GAME_COLORS[post.game_name] ?? '#80cbc4' }]}>
-                  <Text style={styles.gameTagText}>{post.game_name}</Text>
-                </View>
-                <Text style={styles.postTitle}>{post.title}</Text>
-                <View style={styles.metaRow}>
-                  <Text style={styles.metaText}>{post.profiles[0]?.nickname ?? '익명'}</Text>
-                  <Text style={styles.metaDot}>·</Text>
-                  <Text style={styles.metaText}>{formatDate(post.created_at)}</Text>
-                </View>
+              <Text style={d.title}>{post.title}</Text>
+              <View style={d.metaRow}>
+                <Text style={d.metaText}>{post.profiles[0]?.nickname ?? '익명'}</Text>
+                <Text style={d.metaDot}>·</Text>
+                <Text style={d.metaText}>{formatDate(post.created_at)}</Text>
               </View>
-              <View style={styles.divider} />
-              <View style={styles.contentSection}>
-                <Text style={styles.content}>{post.content}</Text>
-              </View>
-              <View style={styles.divider} />
+
+              <View style={d.divider} />
+
+              <Text style={d.body}>{post.content}</Text>
 
               {/* 댓글 */}
-              <View style={styles.cmtSection}>
-                <Text style={styles.cmtHeader}>💬 댓글 {comments.length}개</Text>
-                {comments.map(c => (
-                  <View key={c.id} style={styles.cmtItem}>
-                    <Text style={styles.cmtNick}>{c.profiles[0]?.nickname ?? '익명'}</Text>
-                    <Text style={styles.cmtText}>{c.content}</Text>
-                    <Text style={styles.cmtDate}>{formatDate(c.created_at)}</Text>
+              <View style={d.cmtSection}>
+                <Text style={d.cmtHeader}>댓글 {comments.length}</Text>
+                {comments.length === 0 && <Text style={d.cmtEmpty}>첫 댓글을 남겨보세요</Text>}
+                {comments.map((c, i) => (
+                  <View key={c.id} style={[d.cmtItem, i === comments.length - 1 && d.cmtItemLast]}>
+                    <View style={d.cmtAuthorRow}>
+                      <Text style={d.cmtAuthor}>{c.profiles[0]?.nickname ?? '익명'}</Text>
+                      <Text style={d.cmtDate}>{timeAgo(c.created_at)}</Text>
+                    </View>
+                    <Text style={d.cmtContent}>{c.content}</Text>
                   </View>
                 ))}
-                {comments.length === 0 && (
-                  <Text style={styles.cmtEmpty}>첫 댓글을 남겨보세요 👾</Text>
-                )}
               </View>
-              <View style={{ height: 80 }} />
             </ScrollView>
 
-            {/* 댓글 입력창 */}
-            <View style={styles.inputBar}>
+            {/* 하단 바 */}
+            <View style={d.bottomBar}>
+              <View style={d.bottomAction}>
+                <Text style={d.bottomActionText}>💬</Text>
+                <Text style={d.bottomActionBold}>{comments.length}</Text>
+              </View>
+              <TouchableOpacity style={d.bottomReport}
+                onPress={isAdmin ? handleDelete : handleReport}>
+                <Text style={isAdmin ? d.bottomDeleteText : d.bottomReportText}>
+                  {isAdmin ? '삭제' : '⚑ 신고'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* 댓글 입력바 */}
+            <View style={d.inputBar}>
               <TextInput
-                style={styles.cmtInput} placeholder="댓글 입력..." placeholderTextColor="#aac4ff"
+                style={d.inputField} placeholder="댓글 입력..." placeholderTextColor="#8A8A8E"
                 value={commentText} onChangeText={setCommentText}
                 maxLength={200} returnKeyType="send" onSubmitEditing={submitComment}
               />
-              <TouchableOpacity style={[styles.cmtSend, submitting && { opacity: 0.5 }]}
+              <TouchableOpacity style={[d.inputSend, submitting && d.inputSendDisabled]}
                 onPress={submitComment} disabled={submitting}>
                 {submitting
                   ? <ActivityIndicator size="small" color="#fff" />
-                  : <Text style={styles.cmtSendText}>등록</Text>}
+                  : <Text style={d.inputSendText}>등록</Text>}
               </TouchableOpacity>
             </View>
+
           </KeyboardAvoidingView>
         )}
+
       </SafeAreaView>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#1a1a2e' },
-  safe: { flex: 1, backgroundColor: 'transparent' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-
-  header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    backgroundColor: 'rgba(255,255,255,0.07)',
-    borderBottomWidth: 1.5, borderBottomColor: 'rgba(255,255,255,0.1)',
-    paddingHorizontal: 14, paddingVertical: 10,
-  },
-  backBtn: { width: 60 },
-  backText: { fontSize: 14, fontWeight: '900', color: '#4a9eff' },
-  headerTitle: { flex: 1, fontSize: 16, fontWeight: '900', color: '#fff', textAlign: 'center' },
-  headerRight: { width: 60 },
-
-  scroll: { flex: 1 },
-  scrollContent: { paddingBottom: 16 },
-
-  postSection: { backgroundColor: '#fff', padding: 18, gap: 8 },
-  gameTag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, alignSelf: 'flex-start' },
-  gameTagText: { fontSize: 12, fontWeight: '900', color: '#1a1a2e' },
-  postTitle: { fontSize: 20, fontWeight: '900', color: '#1a1a2e', lineHeight: 28 },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  metaText: { fontSize: 12, fontWeight: '600', color: '#4a5a7a' },
-  metaDot: { fontSize: 12, color: '#b0bcd4' },
-
-  divider: { height: 1.5, backgroundColor: 'rgba(26,26,46,0.08)' },
-
-  contentSection: { backgroundColor: '#fff', padding: 18 },
-  content: { fontSize: 15, fontWeight: '500', color: '#1a1a2e', lineHeight: 24 },
-
-  cmtSection: { backgroundColor: '#fff', padding: 16, gap: 10 },
-  cmtHeader: { fontSize: 14, fontWeight: '900', color: '#1a1a2e' },
-  cmtItem: { backgroundColor: '#f5f8ff', borderRadius: 8, padding: 10, gap: 3 },
-  cmtNick: { fontSize: 12, fontWeight: '800', color: '#2e4a7a' },
-  cmtText: { fontSize: 13, fontWeight: '500', color: '#1a1a2e', lineHeight: 19 },
-  cmtDate: { fontSize: 10, color: '#999', textAlign: 'right' },
-  cmtEmpty: { fontSize: 13, color: '#aac4ff', textAlign: 'center', paddingVertical: 8 },
-
-  inputBar: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: '#0d1124', borderTopWidth: 1.5,
-    borderTopColor: 'rgba(255,255,255,0.1)', padding: 10,
-  },
-  cmtInput: {
-    flex: 1, height: 40, backgroundColor: 'rgba(255,255,255,0.1)',
-    borderRadius: 20, borderWidth: 1, borderColor: 'rgba(74,158,255,0.4)',
-    paddingHorizontal: 14, fontSize: 14, fontWeight: '500', color: '#fff',
-  },
-  cmtSend: {
-    backgroundColor: '#4a9eff', paddingHorizontal: 14, paddingVertical: 9,
-    borderRadius: 20, borderWidth: 1.5, borderColor: '#fff',
-    minWidth: 52, alignItems: 'center',
-  },
-  cmtSendText: { fontSize: 13, fontWeight: '900', color: '#fff' },
-});

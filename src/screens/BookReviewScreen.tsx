@@ -1,172 +1,106 @@
 import React, { useState, useCallback } from 'react';
-import {
-  View, Text, StyleSheet, TouchableOpacity,
-  FlatList, ActivityIndicator,
-} from 'react-native';
+import { View, Text, TouchableOpacity, FlatList, ActivityIndicator, Platform, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
+import { listStyles as s, LIST_COLORS, BOARD_SIG } from '../styles/listScreen';
 
 type Nav = StackNavigationProp<MainStackParamList>;
+const SIG = BOARD_SIG.book;
+const SERIF = Platform.OS === 'ios' ? 'Georgia' : 'serif';
 
 interface Review {
-  id: string;
-  book_title: string;
-  rating: number;
-  one_line: string | null;
-  likes: number;
-  created_at: string;
+  id: string; book_title: string; rating: number;
+  one_line: string | null; likes: number; created_at: string;
   profiles: { nickname: string }[];
 }
 
-function Stars({ n }: { n: number }) {
-  const safeN = Number.isFinite(n) ? Math.min(5, Math.max(1, n)) : 1;
-  return (
-    <Text style={styles.stars}>
-      {'⭐'.repeat(safeN)}{'☆'.repeat(5 - safeN)}
-    </Text>
-  );
-}
-
-function ReviewItem({ item, onPress }: { item: Review; onPress: () => void }) {
-  return (
-    <TouchableOpacity style={styles.item} activeOpacity={0.85} onPress={onPress}>
-      <View style={styles.itemTop}>
-        <Stars n={item.rating} />
-        <Text style={styles.likes}>❤️ {item.likes ?? 0}</Text>
-      </View>
-      <Text style={styles.bookTitle} numberOfLines={1}>📚 {item.book_title}</Text>
-      {item.one_line ? (
-        <Text style={styles.oneLine} numberOfLines={2}>"{item.one_line}"</Text>
-      ) : null}
-      <Text style={styles.meta}>{item.profiles[0]?.nickname ?? '익명'}</Text>
-    </TouchableOpacity>
-  );
+function timeAgo(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return '방금 전';
+  if (mins < 60) return `${mins}분 전`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}시간 전`;
+  return `${Math.floor(hours / 24)}일 전`;
 }
 
 export default function BookReviewScreen() {
   const navigation = useNavigation<Nav>();
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError]     = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useFocusEffect(useCallback(() => { fetchReviews(); }, []));
 
   async function fetchReviews() {
-    setLoading(true);
-    setError(null);
-
+    setLoading(true); setError(null);
     const { data, error: dbErr } = await supabase
       .from('book_reviews')
       .select('id, book_title, rating, one_line, likes, created_at, profiles!book_reviews_author_id_profiles_fkey(nickname)')
       .order('created_at', { ascending: false });
+    if (dbErr) { setError(dbErr.message); setLoading(false); return; }
+    setReviews((data ?? []) as Review[]); setLoading(false);
+  }
 
-    if (dbErr) {
-      setError(dbErr.message);
-      setLoading(false);
-      return;
-    }
-
-    setReviews((data ?? []) as Review[]);
-    setLoading(false);
+  function renderItem({ item }: { item: Review }) {
+    const safeRating = Number.isFinite(item.rating) ? Math.min(5, Math.max(1, item.rating)) : 1;
+    return (
+      <TouchableOpacity style={[s.item, { borderLeftColor: SIG }]} activeOpacity={0.7}
+        onPress={() => navigation.navigate('BookReviewDetail', { id: item.id })}>
+        <View style={s.row1}>
+          <Text style={local.stars}>
+            {'★'.repeat(safeRating)}
+            <Text style={local.starsEmpty}>{'★'.repeat(5 - safeRating)}</Text>
+          </Text>
+          <Text style={[s.itemTitle, { fontFamily: SERIF }]} numberOfLines={1}>{item.book_title}</Text>
+        </View>
+        <View style={s.row2}>
+          <View style={s.metaLeft}>
+            <Text style={s.metaText}>{item.profiles[0]?.nickname ?? '익명'}</Text>
+            <Text style={s.metaDot}>·</Text>
+            <Text style={s.metaText}>{timeAgo(item.created_at)}</Text>
+          </View>
+          <View style={s.statsRight}>
+            <Text style={s.statLabel}>♡ {item.likes ?? 0}</Text>
+            <Text style={s.statLabel}>💬 0</Text>
+          </View>
+        </View>
+      </TouchableOpacity>
+    );
   }
 
   return (
-    <View style={styles.root}>
-      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-            <Text style={styles.backText}>← 뒤로</Text>
+    <View style={s.root}>
+      <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+        <View style={s.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={s.backBox}>
+            <Text style={s.backIcon}>◀</Text>
           </TouchableOpacity>
-          {/* &amp; → & 수정 (React Native는 HTML 엔티티 미지원) */}
-          <Text style={styles.headerTitle}>📚 독후감 & 책</Text>
-          <View style={styles.headerRight} />
+          <Text style={s.headerTitle}>독후감 & 책</Text>
         </View>
-
-        {loading && (
-          <View style={styles.center}>
-            <ActivityIndicator size="large" color="#66bb6a" />
-          </View>
-        )}
-        {!loading && error && (
-          <View style={styles.center}>
-            <Text style={styles.stateEmoji}>😢</Text>
-            <Text style={styles.errorText}>{error}</Text>
-          </View>
-        )}
+        {loading && <View style={s.center}><ActivityIndicator size="large" color={LIST_COLORS.ink} /></View>}
+        {!loading && error && <View style={s.center}><Text style={s.errorText}>{error}</Text></View>}
         {!loading && !error && reviews.length === 0 && (
-          <View style={styles.center}>
-            <Text style={styles.stateEmoji}>📖</Text>
-            <Text style={styles.emptyText}>첫 독후감을 남겨봐요!</Text>
-          </View>
+          <View style={s.center}><Text style={s.emptyText}>첫 독후감을 남겨봐요!</Text></View>
         )}
         {!loading && !error && reviews.length > 0 && (
-          <FlatList
-            data={reviews}
-            keyExtractor={i => i.id}
-            renderItem={({ item }) =>
-              <ReviewItem item={item}
-                onPress={() => navigation.navigate('BookReviewDetail', { id: item.id })} />
-            }
-            contentContainerStyle={styles.list}
-            showsVerticalScrollIndicator={false}
-            ItemSeparatorComponent={() => <View style={styles.sep} />}
-            onRefresh={fetchReviews}
-            refreshing={loading}
-          />
+          <FlatList data={reviews} keyExtractor={i => i.id} renderItem={renderItem}
+            contentContainerStyle={s.list} showsVerticalScrollIndicator={false}
+            onRefresh={fetchReviews} refreshing={loading} />
         )}
-
-        <TouchableOpacity style={styles.fab} activeOpacity={0.85}
+        <TouchableOpacity style={s.fab} activeOpacity={0.85}
           onPress={() => navigation.navigate('BookReviewWrite')}>
-          <Text style={styles.fabText}>＋</Text>
+          <Text style={s.fabText}>+</Text>
         </TouchableOpacity>
-
       </SafeAreaView>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#2d4a1e' },
-  safe: { flex: 1, backgroundColor: 'transparent' },
-
-  header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    backgroundColor: 'rgba(255,255,255,0.07)',
-    borderBottomWidth: 1.5, borderBottomColor: 'rgba(255,255,255,0.1)',
-    paddingHorizontal: 14, paddingVertical: 10,
-  },
-  backBtn: { width: 60 },
-  backText: { fontSize: 14, fontWeight: '900', color: '#a5d6a7' },
-  headerTitle: { fontSize: 17, fontWeight: '900', color: '#fff', letterSpacing: 0.3 },
-  headerRight: { width: 60 },
-
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  stateEmoji: { fontSize: 48 },
-  errorText: { fontSize: 13, fontWeight: '700', color: '#ef9a9a', textAlign: 'center', paddingHorizontal: 20 },
-  emptyText: { fontSize: 13, fontWeight: '700', color: '#81c784' },
-
-  list: { paddingVertical: 8, paddingBottom: 80 },
-  sep: { height: 1, backgroundColor: 'rgba(255,255,255,0.06)', marginHorizontal: 14 },
-
-  item: { backgroundColor: '#fff', paddingHorizontal: 16, paddingVertical: 12, gap: 5 },
-  itemTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  stars: { fontSize: 14 },
-  likes: { fontSize: 12, fontWeight: '700', color: '#c62828' },
-  bookTitle: { fontSize: 15, fontWeight: '900', color: '#1b2e15' },
-  oneLine: { fontSize: 13, fontWeight: '500', color: '#3e5c38', lineHeight: 19, fontStyle: 'italic' },
-  meta: { fontSize: 11, fontWeight: '600', color: '#6a9966' },
-
-  fab: {
-    position: 'absolute', bottom: 28, right: 22,
-    width: 52, height: 52, borderRadius: 26,
-    backgroundColor: '#388e3c', borderWidth: 2.5, borderColor: '#fff',
-    alignItems: 'center', justifyContent: 'center',
-    shadowColor: '#388e3c', shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.5, shadowRadius: 8, elevation: 6,
-  },
-  fabText: { fontSize: 26, fontWeight: '900', color: '#fff', lineHeight: 30 },
+const local = StyleSheet.create({
+  stars: { fontSize: 11, color: '#D8A400', flexShrink: 0 },
+  starsEmpty: { color: '#E0E0E0' },
 });

@@ -1,8 +1,8 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity,
-  FlatList, Image, ActivityIndicator,
-  Modal, Dimensions,
+  FlatList, ActivityIndicator, Image,
+  Modal, Dimensions, Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -18,13 +18,12 @@ interface FashionPost {
   image_url: string;
   caption: string;
   likes: number;
-  created_at: string;
-  profiles: { nickname: string }[];
 }
 
 const LIST_PADDING = 10;
 const COLUMN_GAP   = 6;
 const CARD_WIDTH   = (Dimensions.get('window').width - LIST_PADDING * 2 - COLUMN_GAP) / 2;
+const PAGE_SIZE    = 20;
 
 const TIPS = [
   '📸 전신샷은 거울 앞에서!',
@@ -35,30 +34,89 @@ const TIPS = [
   '🌅 자연광이 최고의 필터예요',
 ];
 
+/* ── Supabase Storage 썸네일 URL 생성 ── */
+function thumbUrl(url: string, width = 400): string {
+  // Supabase Storage public URL 패턴:
+  // .../storage/v1/object/public/bucket/path
+  // → .../storage/v1/render/image/public/bucket/path?width=W&resize=contain
+  if (url.includes('/storage/v1/object/public/')) {
+    return url.replace(
+      '/storage/v1/object/public/',
+      '/storage/v1/render/image/public/',
+    ) + `?width=${width}&resize=contain`;
+  }
+  return url;
+}
+
+/* ── 스켈레톤 카드 ── */
+function SkeletonCard() {
+  const opacity = useRef(new Animated.Value(0.3)).current;
+  React.useEffect(() => {
+    const anim = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, { toValue: 1, duration: 600, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0.3, duration: 600, useNativeDriver: true }),
+      ]),
+    );
+    anim.start();
+    return () => anim.stop();
+  }, []);
+  return (
+    <View style={styles.card}>
+      <Animated.View style={[styles.skeletonImg, { opacity }]} />
+      <Animated.View style={[styles.skeletonText, { opacity }]} />
+    </View>
+  );
+}
+
+function SkeletonGrid() {
+  return (
+    <View style={styles.skeletonGrid}>
+      {[0,1,2,3,4,5].map(i => (
+        <SkeletonCard key={i} />
+      ))}
+    </View>
+  );
+}
+
 export default function FashionScreen() {
   const navigation = useNavigation<Nav>();
-  const [posts, setPosts]       = useState<FashionPost[]>([]);
-  const [loading, setLoading]   = useState(true);
-  const [error, setError]       = useState<string | null>(null);
-  const [tipModal, setTipModal] = useState(false);
+  const [posts, setPosts]         = useState<FashionPost[]>([]);
+  const [loading, setLoading]     = useState(true);
+  const [error, setError]         = useState<string | null>(null);
+  const [tipModal, setTipModal]   = useState(false);
+  const [hasMore, setHasMore]     = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
 
-  // 화면 포커스 될 때마다 새로고침 (업로드 후 복귀 시 반영)
   useFocusEffect(
     useCallback(() => {
-      fetchPosts();
+      fetchPosts(true);
     }, []),
   );
 
-  async function fetchPosts() {
-    setLoading(true);
+  async function fetchPosts(reset = false) {
+    if (reset) { setLoading(true); setHasMore(true); }
+    else { setLoadingMore(true); }
+
+    const from = reset ? 0 : posts.length;
     const { data, error: dbErr } = await supabase
       .from('fashion_posts')
-      .select('id, image_url, caption, likes, created_at, profiles!fashion_posts_author_id_profiles_fkey(nickname)')
-      .order('created_at', { ascending: false });
+      .select('id, image_url, caption, likes')
+      .order('created_at', { ascending: false })
+      .range(from, from + PAGE_SIZE - 1);
 
-    if (dbErr) setError(dbErr.message);
-    else setPosts((data ?? []) as FashionPost[]);
+    if (dbErr) { setError(dbErr.message); }
+    else {
+      const newPosts = (data ?? []) as FashionPost[];
+      setPosts(prev => reset ? newPosts : [...prev, ...newPosts]);
+      if (newPosts.length < PAGE_SIZE) setHasMore(false);
+    }
     setLoading(false);
+    setLoadingMore(false);
+  }
+
+  function handleEndReached() {
+    if (!loadingMore && hasMore && !loading) fetchPosts(false);
   }
 
   function renderItem({ item }: { item: FashionPost }) {
@@ -68,11 +126,24 @@ export default function FashionScreen() {
         activeOpacity={0.88}
         onPress={() => navigation.navigate('FashionDetail', { id: item.id })}
       >
-        <Image source={{ uri: item.image_url }} style={styles.cardImage} resizeMode="cover" />
+        <Image
+          source={{ uri: thumbUrl(item.image_url) }}
+          style={styles.cardImage}
+          resizeMode="cover"
+        />
         {item.caption ? (
           <Text style={styles.caption} numberOfLines={1}>{item.caption}</Text>
         ) : null}
       </TouchableOpacity>
+    );
+  }
+
+  function renderFooter() {
+    if (!loadingMore) return null;
+    return (
+      <View style={styles.footerLoader}>
+        <ActivityIndicator size="small" color="#ff85a1" />
+      </View>
     );
   }
 
@@ -96,13 +167,8 @@ export default function FashionScreen() {
           <Text style={styles.tipBannerText}>💡 더 멋지게 찍는 꿀팁 보기 →</Text>
         </TouchableOpacity>
 
-        {/* 로딩 */}
-        {loading && (
-          <View style={styles.center}>
-            <ActivityIndicator size="large" color="#ff85a1" />
-            <Text style={styles.loadingText}>불러오는 중...</Text>
-          </View>
-        )}
+        {/* 스켈레톤 로딩 */}
+        {loading && <SkeletonGrid />}
 
         {/* 에러 */}
         {!loading && error && (
@@ -131,18 +197,18 @@ export default function FashionScreen() {
             contentContainerStyle={styles.list}
             columnWrapperStyle={styles.row}
             showsVerticalScrollIndicator={false}
-            onRefresh={fetchPosts}
+            onRefresh={() => fetchPosts(true)}
             refreshing={loading}
+            onEndReached={handleEndReached}
+            onEndReachedThreshold={0.5}
+            ListFooterComponent={renderFooter}
+            removeClippedSubviews
           />
         )}
 
-        {/* 글쓰기 FAB — 모든 유저 */}
-        <TouchableOpacity
-          style={styles.fab}
-          activeOpacity={0.85}
-          onPress={() => navigation.navigate('FashionUpload')}
-        >
-          <Text style={styles.fabText}>＋</Text>
+        <TouchableOpacity style={styles.fab} activeOpacity={0.85}
+          onPress={() => navigation.navigate('FashionUpload')}>
+          <Text style={styles.fabText}>+</Text>
         </TouchableOpacity>
 
       </SafeAreaView>
@@ -230,6 +296,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 6,
   },
+
+  /* 스켈레톤 */
+  skeletonGrid: {
+    flex: 1, flexDirection: 'row', flexWrap: 'wrap',
+    padding: LIST_PADDING, gap: COLUMN_GAP,
+  },
+  skeletonImg: {
+    width: '100%', aspectRatio: 1,
+    backgroundColor: '#f0d0d8', borderRadius: 4,
+  },
+  skeletonText: {
+    height: 10, width: '60%',
+    backgroundColor: '#f0d0d8', borderRadius: 4,
+    marginHorizontal: 8, marginVertical: 8,
+  },
+
+  /* 더보기 로더 */
+  footerLoader: { paddingVertical: 16, alignItems: 'center' },
 
   /* FAB */
   fab: {

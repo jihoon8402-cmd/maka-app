@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity,
-  FlatList, Image, ActivityIndicator, Dimensions,
+  FlatList, Image, ActivityIndicator, Dimensions, Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
@@ -15,6 +15,7 @@ type Nav = StackNavigationProp<MainStackParamList>;
 const LIST_PADDING  = 12;
 const COLUMN_GAP    = 12;
 const CARD_WIDTH    = (Dimensions.get('window').width - LIST_PADDING * 2 - COLUMN_GAP) / 2;
+const PAGE_SIZE     = 20;
 
 interface Manga {
   id: string;
@@ -24,25 +25,72 @@ interface Manga {
   likes: number;
 }
 
+/* ── 스켈레톤 ── */
+function SkeletonCard() {
+  const opacity = useRef(new Animated.Value(0.3)).current;
+  React.useEffect(() => {
+    const anim = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, { toValue: 1, duration: 600, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0.3, duration: 600, useNativeDriver: true }),
+      ]),
+    );
+    anim.start();
+    return () => anim.stop();
+  }, []);
+  return (
+    <View style={styles.card}>
+      <Animated.View style={[styles.skelThumb, { opacity }]} />
+      <Animated.View style={[styles.skelTitle, { opacity }]} />
+      <Animated.View style={[styles.skelSub, { opacity }]} />
+    </View>
+  );
+}
+
+function SkeletonGrid() {
+  return (
+    <View style={styles.skelGrid}>
+      {[0,1,2,3,4,5].map(i => <SkeletonCard key={i} />)}
+    </View>
+  );
+}
+
 export default function MangaListScreen() {
   const navigation = useNavigation<Nav>();
-  const [mangas, setMangas]   = useState<Manga[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError]     = useState<string | null>(null);
+  const [mangas, setMangas]         = useState<Manga[]>([]);
+  const [loading, setLoading]       = useState(true);
+  const [error, setError]           = useState<string | null>(null);
+  const [hasMore, setHasMore]       = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
 
-  useEffect(() => {
-    async function fetchMangas() {
-      const { data, error: dbErr } = await supabase
-        .from('mangas')
-        .select('id, title, author, thumbnail_url, likes')
-        .order('created_at', { ascending: false });
+  useFocusEffect(
+    useCallback(() => { fetchMangas(true); }, []),
+  );
 
-      if (dbErr) setError(dbErr.message);
-      else setMangas((data ?? []) as Manga[]);
-      setLoading(false);
+  async function fetchMangas(reset = false) {
+    if (reset) { setLoading(true); setHasMore(true); }
+    else { setLoadingMore(true); }
+
+    const from = reset ? 0 : mangas.length;
+    const { data, error: dbErr } = await supabase
+      .from('mangas')
+      .select('id, title, author, thumbnail_url, likes')
+      .order('created_at', { ascending: false })
+      .range(from, from + PAGE_SIZE - 1);
+
+    if (dbErr) { setError(dbErr.message); }
+    else {
+      const rows = (data ?? []) as Manga[];
+      setMangas(prev => reset ? rows : [...prev, ...rows]);
+      if (rows.length < PAGE_SIZE) setHasMore(false);
     }
-    fetchMangas();
-  }, []);
+    setLoading(false);
+    setLoadingMore(false);
+  }
+
+  function handleEndReached() {
+    if (!loadingMore && hasMore && !loading) fetchMangas(false);
+  }
 
   function renderItem({ item }: { item: Manga }) {
     return (
@@ -51,18 +99,19 @@ export default function MangaListScreen() {
         activeOpacity={0.85}
         onPress={() => navigation.navigate('MangaViewer', { id: item.id, title: item.title })}
       >
-        {/* 썸네일 */}
         <View style={styles.thumbWrap}>
           {item.thumbnail_url ? (
-            <Image source={{ uri: item.thumbnail_url }} style={styles.thumb} resizeMode="cover" />
+            <Image
+              source={{ uri: item.thumbnail_url }}
+              style={styles.thumb}
+              resizeMode="cover"
+            />
           ) : (
             <View style={styles.thumbPlaceholder}>
               <Text style={styles.thumbEmoji}>📖</Text>
             </View>
           )}
         </View>
-
-        {/* 정보 */}
         <View style={styles.info}>
           <Text style={styles.cardTitle} numberOfLines={2}>{item.title}</Text>
           <Text style={styles.author} numberOfLines={1}>{item.author}</Text>
@@ -78,7 +127,6 @@ export default function MangaListScreen() {
 
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
 
-        {/* 헤더 */}
         <View style={styles.header}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
             <Text style={styles.backText}>← 뒤로</Text>
@@ -87,15 +135,8 @@ export default function MangaListScreen() {
           <View style={styles.headerRight} />
         </View>
 
-        {/* 로딩 */}
-        {loading && (
-          <View style={styles.center}>
-            <ActivityIndicator size="large" color="#ff2d55" />
-            <Text style={styles.loadingText}>불러오는 중...</Text>
-          </View>
-        )}
+        {loading && <SkeletonGrid />}
 
-        {/* 에러 */}
         {!loading && error && (
           <View style={styles.center}>
             <Text style={styles.errorEmoji}>😢</Text>
@@ -103,7 +144,6 @@ export default function MangaListScreen() {
           </View>
         )}
 
-        {/* 빈 상태 */}
         {!loading && !error && mangas.length === 0 && (
           <View style={styles.center}>
             <Text style={styles.emptyEmoji}>📭</Text>
@@ -111,7 +151,6 @@ export default function MangaListScreen() {
           </View>
         )}
 
-        {/* 그리드 */}
         {!loading && !error && mangas.length > 0 && (
           <FlatList
             data={mangas}
@@ -121,6 +160,14 @@ export default function MangaListScreen() {
             contentContainerStyle={styles.list}
             columnWrapperStyle={styles.row}
             showsVerticalScrollIndicator={false}
+            onRefresh={() => fetchMangas(true)}
+            refreshing={loading}
+            onEndReached={handleEndReached}
+            onEndReachedThreshold={0.5}
+            ListFooterComponent={loadingMore ? (
+              <View style={styles.footerLoader}><ActivityIndicator size="small" color="#f4a261" /></View>
+            ) : null}
+            removeClippedSubviews
           />
         )}
 
@@ -133,7 +180,6 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#fff9e6' },
   safe: { flex: 1, backgroundColor: 'transparent' },
 
-  /* 헤더 */
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -149,19 +195,15 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 18, fontWeight: '900', color: '#000', letterSpacing: 0.5 },
   headerRight: { width: 60 },
 
-  /* 상태 */
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  loadingText: { fontSize: 14, fontWeight: '700', color: '#555' },
   errorEmoji: { fontSize: 48 },
   errorText: { fontSize: 14, fontWeight: '700', color: '#ff2d55', textAlign: 'center' },
   emptyEmoji: { fontSize: 48 },
   emptyText: { fontSize: 14, fontWeight: '700', color: '#888' },
 
-  /* 리스트 */
   list: { padding: LIST_PADDING, paddingBottom: 32 },
   row: { gap: COLUMN_GAP, marginBottom: COLUMN_GAP },
 
-  /* 카드 */
   card: {
     width: CARD_WIDTH,
     backgroundColor: 'rgba(255,255,255,0.88)',
@@ -178,15 +220,35 @@ const styles = StyleSheet.create({
   thumbWrap: { width: '100%', aspectRatio: 4 / 3 },
   thumb: { width: '100%', height: '100%' },
   thumbPlaceholder: {
-    width: '100%',
-    height: '100%',
+    width: '100%', height: '100%',
     backgroundColor: '#ffe4ec',
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: 'center', justifyContent: 'center',
   },
   thumbEmoji: { fontSize: 40 },
   info: { padding: 10, gap: 3 },
   cardTitle: { fontSize: 13, fontWeight: '900', color: '#000', lineHeight: 18 },
   author: { fontSize: 11, fontWeight: '600', color: '#777' },
   likes: { fontSize: 11, fontWeight: '700', color: '#ff2d55', marginTop: 2 },
+
+  /* 스켈레톤 */
+  skelGrid: {
+    flex: 1, flexDirection: 'row', flexWrap: 'wrap',
+    padding: LIST_PADDING, gap: COLUMN_GAP,
+  },
+  skelThumb: {
+    width: '100%', aspectRatio: 4 / 3,
+    backgroundColor: '#f0e0c0', borderRadius: 4,
+  },
+  skelTitle: {
+    height: 12, width: '70%',
+    backgroundColor: '#f0e0c0', borderRadius: 4,
+    marginHorizontal: 10, marginTop: 10,
+  },
+  skelSub: {
+    height: 10, width: '40%',
+    backgroundColor: '#f0e0c0', borderRadius: 4,
+    marginHorizontal: 10, marginTop: 6, marginBottom: 10,
+  },
+
+  footerLoader: { paddingVertical: 16, alignItems: 'center' },
 });
