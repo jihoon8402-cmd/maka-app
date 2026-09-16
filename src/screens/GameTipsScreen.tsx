@@ -1,19 +1,27 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import { View, Text, TouchableOpacity, FlatList, ScrollView, ActivityIndicator, TextInput, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, FlatList, ScrollView, ActivityIndicator, TextInput, StyleSheet, Alert, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
 import { listStyles as s, LIST_COLORS, CAT_COLORS, chipInk } from '../styles/listScreen';
+import { FONT } from '../theme/arcade';
 
 type Nav = StackNavigationProp<MainStackParamList>;
 const CC = CAT_COLORS.game;
 const TABS = ['전체', '마인크래프트', '브롤스타즈', '로블록스', '포트나이트', '기타'] as const;
 
+const OFFICIAL_BG = '#FFF8E1';
+const OFFICIAL_BORDER = '#FFD54F';
+const OFFICIAL_BADGE_BG = '#FFD54F';
+const OFFICIAL_BADGE_TEXT = '#5C4A00';
+const PIN_COLOR = '#E5533C';
+
 interface GameTip {
   id: string; title: string; game_name: string;
   views: number; likes: number; created_at: string;
+  is_pinned: boolean; is_official: boolean;
   profiles: { nickname: string }[];
 }
 
@@ -49,11 +57,26 @@ export default function GameTipsScreen() {
     setLoading(true);
     const { data, error: dbErr } = await supabase
       .from('game_tips')
-      .select('id, title, game_name, views, likes, created_at, profiles!game_tips_author_id_profiles_fkey(nickname)')
+      .select('id, title, game_name, views, likes, created_at, is_pinned, is_official, profiles!game_tips_author_id_profiles_fkey(nickname)')
+      .order('is_pinned', { ascending: false })
       .order('created_at', { ascending: false });
     if (dbErr) setError(dbErr.message);
     else setTips((data ?? []) as GameTip[]);
     setLoading(false);
+  }
+
+  async function handleTogglePin(item: GameTip) {
+    const next = !item.is_pinned;
+    const label = next ? '상단 고정' : '고정 해제';
+    Alert.alert(label, `"${item.title}"을(를) ${label}하시겠습니까?`, [
+      { text: '취소', style: 'cancel' },
+      { text: label, onPress: async () => {
+        const { error } = await supabase
+          .from('game_tips').update({ is_pinned: next }).eq('id', item.id);
+        if (error) Alert.alert('실패', error.message);
+        else fetchTips();
+      }},
+    ]);
   }
 
   const filtered = useMemo(() => {
@@ -66,18 +89,47 @@ export default function GameTipsScreen() {
 
   function renderItem({ item }: { item: GameTip }) {
     const c = CC[item.game_name] ?? CC['전체'];
+    const official = item.is_official;
+    const pinned = item.is_pinned;
+
     return (
-      <TouchableOpacity style={[s.item, { borderLeftColor: c }]} activeOpacity={0.7}
-        onPress={() => navigation.navigate('GameTipDetail', { id: item.id })}>
+      <TouchableOpacity
+        style={[
+          s.item,
+          { borderLeftColor: official ? OFFICIAL_BORDER : c },
+          official && local.officialItem,
+          pinned && local.pinnedItem,
+        ]}
+        activeOpacity={0.7}
+        onPress={() => navigation.navigate('GameTipDetail', { id: item.id })}
+        onLongPress={isAdmin ? () => handleTogglePin(item) : undefined}
+      >
+        {/* Row 1: 배지들 + 제목 */}
         <View style={s.row1}>
+          {pinned && (
+            <View style={local.pinBadge}>
+              <Text style={local.pinBadgeText}>PIN</Text>
+            </View>
+          )}
+          {official && (
+            <View style={local.officialBadge}>
+              <Text style={local.officialBadgeText}>공식</Text>
+            </View>
+          )}
           <View style={[s.tagBadge, { backgroundColor: c }]}>
             <Text style={[s.tagText, { color: chipInk(c) }]}>{item.game_name}</Text>
           </View>
-          <Text style={s.itemTitle} numberOfLines={1}>{item.title}</Text>
+          <Text style={[s.itemTitle, official && local.officialTitle]} numberOfLines={1}>
+            {item.title}
+          </Text>
         </View>
+
+        {/* Row 2: 메타 */}
         <View style={s.row2}>
           <View style={s.metaLeft}>
-            <Text style={s.metaText}>{item.profiles[0]?.nickname ?? '익명'}</Text>
+            <Text style={[s.metaText, official && local.officialMeta]}>
+              {official ? '마카 운영팀' : (item.profiles[0]?.nickname ?? '익명')}
+            </Text>
             <Text style={s.metaDot}>·</Text>
             <Text style={s.metaText}>{timeAgo(item.created_at)}</Text>
           </View>
@@ -124,11 +176,10 @@ export default function GameTipsScreen() {
             contentContainerStyle={s.list} showsVerticalScrollIndicator={false}
             onRefresh={fetchTips} refreshing={loading} />
         )}
-        {isAdmin && (
-          <TouchableOpacity style={s.fab} activeOpacity={0.85} onPress={() => navigation.navigate('GameTipWrite')}>
-            <Text style={s.fabText}>+</Text>
-          </TouchableOpacity>
-        )}
+        {/* 모든 유저에게 FAB 표시 */}
+        <TouchableOpacity style={s.fab} activeOpacity={0.85} onPress={() => navigation.navigate('GameTipWrite')}>
+          <Text style={s.fabText}>+</Text>
+        </TouchableOpacity>
       </SafeAreaView>
     </View>
   );
@@ -137,4 +188,52 @@ export default function GameTipsScreen() {
 const local = StyleSheet.create({
   searchWrap: { backgroundColor: '#FFFFFF', paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: LIST_COLORS.border },
   searchInput: { height: 38, backgroundColor: LIST_COLORS.bg, borderWidth: 1, borderColor: LIST_COLORS.border, borderRadius: 8, paddingHorizontal: 12, fontSize: 14, color: LIST_COLORS.title },
+
+  /* 공식 글 스타일 */
+  officialItem: {
+    backgroundColor: OFFICIAL_BG,
+    borderLeftWidth: 4,
+  },
+  officialTitle: {
+    fontWeight: '900' as const,
+  },
+  officialMeta: {
+    fontWeight: '700' as const,
+    color: OFFICIAL_BADGE_TEXT,
+  },
+  officialBadge: {
+    flexShrink: 0,
+    backgroundColor: OFFICIAL_BADGE_BG,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 4,
+    borderWidth: 1.5,
+    borderColor: '#E6BE00',
+  },
+  officialBadgeText: {
+    fontFamily: FONT.pixKR,
+    fontSize: 10,
+    fontWeight: '900' as const,
+    color: OFFICIAL_BADGE_TEXT,
+  },
+
+  /* 고정 글 스타일 */
+  pinnedItem: {
+    borderTopWidth: 2,
+    borderTopColor: PIN_COLOR,
+  },
+  pinBadge: {
+    flexShrink: 0,
+    backgroundColor: PIN_COLOR,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  pinBadgeText: {
+    fontFamily: FONT.pixEN,
+    fontSize: 9,
+    fontWeight: '900' as const,
+    color: '#FFFFFF',
+    letterSpacing: 0.5,
+  },
 });

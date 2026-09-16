@@ -54,12 +54,18 @@ export default function GameTipWriteScreen() {
       return;
     }
 
+    // 관리자 여부 확인 → 공식 글 마킹
+    const { data: profile } = await supabase
+      .from('profiles').select('is_admin').eq('id', user.id).maybeSingle();
+    const official = profile?.is_admin === true;
+
     const { error: dbErr } = await supabase.from('game_tips').insert({
       game_name: gameName.trim(),
       title: title.trim(),
       content: content.trim(),
       image_url: imageUrl.trim() || null,
       author_id: user.id,
+      is_official: official,
     });
 
     if (dbErr) {

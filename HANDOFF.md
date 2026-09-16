@@ -1,9 +1,9 @@
 # MAKA 프로젝트 핸드오프 문서
 
-> 마지막 업데이트: 2026-07-20
+> 마지막 업데이트: 2026-07-26
 > 작업 브랜치: `main`
-> 마지막 커밋(푸시 완료): `5459452` — 기능 안정화
-> 미커밋 변경: 아래 "미커밋 작업 내역" 참조
+> 최신 커밋(푸시 완료): `b8ba192` — D3 디자인 대규모 업데이트
+> 미커밋 변경: 없음 (클린 상태)
 
 ---
 
@@ -70,16 +70,14 @@ src/
 |---|---|---|---|---|---|---|
 | 01 | 4컷 만화 | MangaListScreen | MangaViewerScreen | - | - | - |
 | 02 | 게임 팁 | GameTipsScreen | GameTipDetailScreen | GameTipWriteScreen | O (admin) | 전체/마크/브롤/로블/포트/기타 |
-| 03 | 고민 털어놓기 | WorryScreen | WorryDetailScreen | WorryWriteScreen | **O** | 전체/학교/친구/가족/공부/기타 |
-| 04 | 오늘 뭐 입었어 | FashionScreen | FashionDetailScreen | FashionUploadScreen | **O** | - |
-| 05 | 게임 친구 구하기 | GameFriendsScreen | GameFriendDetailScreen | GameFriendWriteScreen | **O** | 전체/로블/마크/브롤/기타 |
+| 03 | 고민 털어놓기 | WorryScreen | WorryDetailScreen | WorryWriteScreen | O | 전체/학교/친구/가족/공부/기타 |
+| 04 | 오늘 뭐 입었어 | FashionScreen | FashionDetailScreen | FashionUploadScreen | O | - |
+| 05 | 게임 친구 구하기 | GameFriendsScreen | GameFriendDetailScreen | GameFriendWriteScreen | O | 전체/로블/마크/브롤/기타 |
 | 06 | 가볼까 (핫플) | HotplaceScreen | HotplaceDetailScreen | - | O (admin) | 전체/서울/충청/경상/전라/제주 |
 | 07 | 오늘의 TMI | TMIScreen | - | (인라인 모달) | O | - |
-| 08 | 독후감 & 책 | BookReviewScreen | BookReviewDetailScreen | BookReviewWriteScreen | **O** | - |
+| 08 | 독후감 & 책 | BookReviewScreen | BookReviewDetailScreen | BookReviewWriteScreen | O | - |
 | 09 | 흔한 꿀팁 | TipsScreen | TipDetailScreen | TipWriteScreen | O (admin) | 전체/공부/생활/요리/게임/기타 |
 | 10 | 유튜브 추천 | YoutubeScreen | - | YoutubeWriteScreen | - | 전체/게임/음악/웃긴영상/공부/기타 |
-
-> **굵은 O** = 이번 작업에서 새로 추가된 FAB
 
 ### 카테고리별 색상 시스템 (CAT_COLORS)
 
@@ -130,75 +128,45 @@ youtube:    전체(#FF5252) 게임(#FF7043) 음악(#BA68C8) 웃긴영상(#FFD54F
 
 ---
 
-## 5. 미커밋 작업 내역
+## 5. 최근 완료 작업 (커밋 완료)
 
-마지막 커밋 `5459452` 이후 수정된 파일들. **반드시 커밋 후 푸시 필요.**
+### b8ba192 — D3 디자인 대규모 업데이트 (2026-07-20)
 
-### A. 홈 화면 대규모 디자인 업데이트
+**홈 화면**
+- 배경: 건물/구름 제거 → MAKA 대각선 마퀴
+- 광고 배너: 높이 96, 흰 배경 + 코인 AD 배지
+- 공지 마퀴: TOP3 제거 → 공지 전용 (Notice 인터페이스)
+- 탭바: 흰 배경 + SVG 라인 아이콘 + 코인 글쓰기 버튼
 
-| 파일 | 변경 내용 |
-|---|---|
-| `AnimatedBackground.tsx` | 건물/구름 제거 → MAKA 대각선 마퀴 배경으로 전환 |
-| `CardGrid.tsx` | 광고 배너 높이 96으로 증가, 흰 배경+코인 아이콘+AD 배지 |
-| `HomeScreen.tsx` | TOP3 마퀴 제거 → 공지 전용 마퀴, Notice 인터페이스 |
-| `TabNavigator.tsx` | **신규** — 흰 탭바 + SVG 아이콘 + 글쓰기 모달 |
-| `PopularScreen.tsx` | **신규** — 인기 탭 화면 |
-| `ProfileScreen.tsx` | AnimatedBackground 제거, 뒤로가기 제거 (탭 호환) |
+**픽셀 아이콘**
+- HTML 디자인 기반 9종 카드 아이콘 + PEN/TMI/COIN
+- `pixel/` 컴포넌트 디렉토리 신규
 
-### B. 픽셀 아이콘 시스템
+**게시판 색상 차별화**
+- `CAT_COLORS` 6개 보드 옵션별 개별 색상 (탭 밑줄/카드 띠/칩)
+- 게임팁: 발로란트(#EF5350), 롤(#42A5F5), 배그(#8D6E63) 추가
+- 핫플: 지역별 색상 (서울=빨강, 충청=초록, 경상=주황, 전라=보라, 제주=청록)
 
-| 파일 | 변경 내용 |
-|---|---|
-| `pixel/PixIcon.tsx` | HTML 디자인 기반 9종 카드 아이콘 + GRID_PEN/GRID_TMI 추가 |
-| `pixel/PixBox.tsx` | **신규** — 픽셀 박스 컴포넌트 |
-| `pixel/index.ts` | **신규** — 리-익스포트 |
-| `theme/arcade.ts` | **신규** — PIX/FONT/ICON_MAP 테마 상수 |
+**FAB 글쓰기 버튼 추가**
+- 고민/패션/독후감/게임친구 4개 화면에 `+` FAB 추가
 
-### C. 게시판 카테고리 색상 차별화
-
-| 파일 | 변경 내용 |
-|---|---|
-| `styles/listScreen.ts` | **신규** — CAT_COLORS 6개 보드 색상 맵 + chipInk() |
-| `WorryScreen.tsx` | per-category 색상 적용 + FAB 추가 |
-| `GameTipsScreen.tsx` | per-game 색상 적용 |
-| `TipsScreen.tsx` | per-category 색상 적용 |
-| `GameFriendsScreen.tsx` | per-game 색상 적용 + FAB 추가 |
-| `HotplaceScreen.tsx` | per-region 탭/태그 색상 적용 |
-| `YoutubeScreen.tsx` | per-category 탭 색상 적용, CAT_COLORS 중앙화 |
-| `BookReviewScreen.tsx` | FAB 추가 |
-| `FashionScreen.tsx` | FAB 추가 |
-| `TMIScreen.tsx` | import 정리 |
-
-### D. 기타
-
-| 파일 | 변경 내용 |
-|---|---|
-| `package.json` | react-native-svg, expo-linear-gradient 추가 |
-| `styles/detailScreen.ts` | **신규** — 상세 화면 공유 스타일 |
-| `navigation/types.ts` | YoutubePick, YoutubeWrite, GameFriendDetail 등 추가 |
-| `AppNavigator.tsx` | 유튜브/게임친구 스크린 등록 |
-| 각 DetailScreen | 공유 스타일 적용 리팩토링 |
-| `auth/LoginScreen.tsx` | 디자인 업데이트 |
-| `auth/SignUpScreen.tsx` | 디자인 업데이트 |
-| `fix_security.sql` | RLS 보안 패치 |
+**기타**
+- 상세/목록 화면 공유 스타일 분리 (listScreen.ts, detailScreen.ts)
+- 로그인/회원가입 디자인 업데이트
+- react-native-svg, expo-linear-gradient 패키지 추가
 
 ---
 
 ## 6. 다른 PC에서 이어받기 절차
 
 ```bash
-# 1. 현재 PC에서 커밋 & 푸시
-git add -A
-git commit -m "D3 디자인 업데이트 - 홈배경/탭바/카테고리색상/FAB 추가"
-git push origin main
-
-# 2. 다른 PC에서
-git clone <repo-url>   # 또는 git pull origin main
+# 다른 PC에서
+git pull origin main    # 또는 git clone <repo-url>
 cd maka-app
 npm install
-npm start              # Expo 개발 서버
+npm start               # Expo 개발 서버
 
-# 3. Claude Code에서 이 파일 읽기
+# Claude Code에서
 # "HANDOFF.md 읽고 컨텍스트 파악해줘" 라고 하면 됨
 ```
 
@@ -206,21 +174,20 @@ npm start              # Expo 개발 서버
 
 ## 7. 알려진 이슈 & TODO
 
-### 즉시 확인 필요
-- [ ] 미커밋 변경사항 커밋 & 푸시
-- [ ] 앱에서 MAKA 배경 마퀴 애니메이션 시각 확인
-- [ ] 각 게시판 FAB 버튼 터치 → 글쓰기 화면 이동 확인
-- [ ] 카테고리별 색상이 탭/카드/칩에 정상 적용되는지 확인
+### 시각 확인 필요
+- [ ] MAKA 배경 마퀴 애니메이션 정상 동작 확인
+- [ ] 각 게시판 FAB 버튼 → 글쓰기 화면 이동 확인
+- [ ] 카테고리별 색상 (탭/카드/칩) 시각 확인
 
 ### 향후 작업
-- [ ] `design/MAKA (standalone)1.html` — 31MB HTML 디자인 파일, .gitignore 추가 고려
 - [ ] 공지 마퀴 → Supabase `notices` 테이블 연동 (현재 더미 데이터)
 - [ ] 광고 슬롯 → 실제 광고 SDK 연동 (현재 플레이스홀더)
 - [ ] 핫플 게시판 글쓰기 화면 없음 (admin FAB만 존재, 연결 안됨)
 - [ ] 만화 게시판 글쓰기/업로드 기능 없음
 - [ ] 유튜브 게시판 FAB/글쓰기 버튼 없음 (YoutubeWriteScreen은 존재)
-- [ ] `BOARD_SIG` / `BOARD_CHIP_INK` 레거시 상수 — 아직 TMI/BookReview에서 사용 중, 완전 CAT_COLORS 전환 가능
+- [ ] `BOARD_SIG` / `BOARD_CHIP_INK` 레거시 상수 → 완전 CAT_COLORS 전환
 - [ ] 테스트 스크립트 없음 (lint/test 미설정)
+- [ ] 디자인 참조 파일: `design/MAKA (standalone)1.html` (30MB, .gitignore 처리됨 — 로컬에만 존재)
 
 ---
 
@@ -246,16 +213,10 @@ RPC 함수: `add_points`, `increment_counter`, `admin_delete_post`
 
 ---
 
-## 9. 커밋 컨벤션
+## 9. 커밋 히스토리
 
 ```
-한글 커밋 메시지 — 요약 한 줄
-예: "D3 디자인 업데이트 - 홈배경/탭바/카테고리색상/FAB 추가"
-예: "기능 안정화 - FK 관계 수정, 사진 업로드, TMI 리액션 제한"
-```
-
-이전 커밋 히스토리:
-```
+b8ba192 D3 디자인 대규모 업데이트 - 홈배경/탭바/픽셀아이콘/카테고리색상/FAB
 5459452 기능 안정화 - FK 관계 수정, 사진 업로드, TMI 리액션 제한, 목록 자동 새로고침
 e81c349 출시 전 보안 점검 완료 - RLS 재정비, 신고/금칙어/포인트 RPC, 프로필 조회 안정화
 d261eb7 카드 이미지 전체 적용 - 치비 카툰 스타일 통일, 게임팁 디자인 개선

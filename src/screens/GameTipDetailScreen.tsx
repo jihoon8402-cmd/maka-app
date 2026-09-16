@@ -18,6 +18,7 @@ interface GameTipDetail {
   id: string; title: string; game_name: string;
   content: string; image_url: string | null;
   views: number; likes: number; created_at: string;
+  is_official: boolean;
   profiles: { nickname: string }[];
 }
 
@@ -42,7 +43,7 @@ export default function GameTipDetailScreen() {
     (async () => {
       const { data, error: dbErr } = await supabase
         .from('game_tips')
-        .select('id, title, game_name, content, image_url, views, likes, created_at, profiles!game_tips_author_id_profiles_fkey(nickname)')
+        .select('id, title, game_name, content, image_url, views, likes, created_at, is_official, profiles!game_tips_author_id_profiles_fkey(nickname)')
         .eq('id', params.id).single();
 
       if (dbErr) { setError(dbErr.message); }
@@ -105,9 +106,14 @@ export default function GameTipDetailScreen() {
             <ScrollView style={d.scroll} contentContainerStyle={d.scrollContent}
               showsVerticalScrollIndicator={false}>
 
+              {tip.is_official && (
+                <View style={{ alignSelf: 'flex-start', backgroundColor: '#FFD54F', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4, borderWidth: 1.5, borderColor: '#E6BE00', marginBottom: 8 }}>
+                  <Text style={{ fontSize: 11, fontWeight: '900', color: '#5C4A00' }}>공식 공략</Text>
+                </View>
+              )}
               <Text style={d.title}>{tip.title}</Text>
               <View style={d.metaRow}>
-                <Text style={d.metaText}>{tip.profiles[0]?.nickname ?? '익명'}</Text>
+                <Text style={d.metaText}>{tip.is_official ? '마카 운영팀' : (tip.profiles[0]?.nickname ?? '익명')}</Text>
                 <Text style={d.metaDot}>·</Text>
                 <Text style={d.metaText}>{formatDate(tip.created_at)}</Text>
                 <Text style={d.metaDot}>·</Text>
