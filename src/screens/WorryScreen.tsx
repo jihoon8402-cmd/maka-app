@@ -1,18 +1,19 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import { View, Text, TouchableOpacity, FlatList, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, FlatList, ScrollView, ActivityIndicator, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
+import AnimatedBackground from '../components/AnimatedBackground';
 import { listStyles as s, LIST_COLORS, CAT_COLORS, chipInk } from '../styles/listScreen';
 
 type Nav = StackNavigationProp<MainStackParamList>;
 const CC = CAT_COLORS.worry;
-const CATEGORIES = ['전체', '학교생활', '친구관계', '가족', '공부', '기타'] as const;
+const CATEGORIES = ['전체', '아무말', '학교생활', '친구관계', '가족', '공부', '기타'] as const;
 
 interface Worry {
-  id: string; title: string; category: string | null;
+  id: string; title: string; content: string | null; category: string | null;
   is_anonymous: boolean; likes: number; created_at: string;
   author_nickname: string; comment_count: number;
 }
@@ -24,7 +25,10 @@ function timeAgo(iso: string): string {
   if (mins < 60) return `${mins}분 전`;
   const hours = Math.floor(mins / 60);
   if (hours < 24) return `${hours}시간 전`;
-  return `${Math.floor(hours / 24)}일 전`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}일 전`;
+  const d = new Date(iso);
+  return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
 }
 
 export default function WorryScreen() {
@@ -33,6 +37,7 @@ export default function WorryScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>('전체');
+  const [search, setSearch] = useState('');
 
   useFocusEffect(useCallback(() => { fetchWorries(); }, []));
 
@@ -46,9 +51,11 @@ export default function WorryScreen() {
   }
 
   const filtered = useMemo(() => {
-    if (activeTab === '전체') return worries;
-    return worries.filter(w => w.category === activeTab);
-  }, [worries, activeTab]);
+    const q = search.trim().toLowerCase();
+    return worries.filter(w =>
+      (activeTab === '전체' || w.category === activeTab) &&
+      (!q || w.title.toLowerCase().includes(q) || (w.content ?? '').toLowerCase().includes(q)));
+  }, [worries, activeTab, search]);
 
   function renderItem({ item }: { item: Worry }) {
     const c = CC[item.category ?? ''] ?? CC['전체'];
@@ -63,6 +70,7 @@ export default function WorryScreen() {
           )}
           <Text style={s.itemTitle} numberOfLines={1}>{item.title}</Text>
         </View>
+        {!!item.content && <Text style={s.preview} numberOfLines={2}>{item.content}</Text>}
         <View style={s.row2}>
           <View style={s.metaLeft}>
             <Text style={s.metaText}>{item.author_nickname ?? '익명'}</Text>
@@ -80,18 +88,23 @@ export default function WorryScreen() {
 
   return (
     <View style={s.root}>
+      <AnimatedBackground soft />
       <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
         <View style={s.header}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={s.backBox}>
-            <Text style={s.backIcon}>◀</Text>
+            <Text style={s.backIcon}>‹</Text>
           </TouchableOpacity>
-          <Text style={s.headerTitle}>고민 털어놓기</Text>
+          <Text style={s.headerTitle}>자유 이야기</Text>
+        </View>
+        <View style={s.searchWrap}>
+          <TextInput style={s.searchInput} placeholder="제목이나 내용으로 찾기" placeholderTextColor={LIST_COLORS.meta}
+            value={search} onChangeText={setSearch} returnKeyType="search" />
         </View>
         <View style={s.tabWrap}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabScroll}>
             {CATEGORIES.map(cat => (
               <TouchableOpacity key={cat}
-                style={[s.tab, activeTab === cat && { borderBottomColor: CC[cat] ?? CC['전체'] }]}
+                style={[s.tab, activeTab === cat && { backgroundColor: CC[cat] ?? CC['전체'], borderColor: CC[cat] ?? CC['전체'] }]}
                 onPress={() => setActiveTab(cat)}>
                 <Text style={[s.tabText, activeTab === cat && s.tabTextActive]}>{cat}</Text>
               </TouchableOpacity>
@@ -101,7 +114,7 @@ export default function WorryScreen() {
         {loading && <View style={s.center}><ActivityIndicator size="large" color={LIST_COLORS.ink} /></View>}
         {!loading && error && <View style={s.center}><Text style={s.errorText}>{error}</Text></View>}
         {!loading && !error && filtered.length === 0 && (
-          <View style={s.center}><Text style={s.emptyText}>아직 고민이 없어요</Text><Text style={s.emptySubText}>첫 번째 고민을 올려보세요!</Text></View>
+          <View style={s.center}><Text style={s.emptyText}>{search ? '찾는 이야기가 없어요' : '아직 이야기가 없어요'}</Text><Text style={s.emptySubText}>첫 번째 이야기를 써 보세요!</Text></View>
         )}
         {!loading && !error && filtered.length > 0 && (
           <FlatList data={filtered} keyExtractor={i => i.id} renderItem={renderItem}

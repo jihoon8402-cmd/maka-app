@@ -12,41 +12,22 @@ export type TabParamList = {
 };
 
 export type MainStackParamList = {
-  MainTabs: undefined;
-  Home: undefined;
-  Profile: undefined;
-  Popular: undefined;
-  Comic: undefined;
-  GameTip: undefined;
-  Worry: undefined;
-  Fashion: undefined;
-  Hotplace: undefined;
-  Roblox: undefined;
-  TMI: undefined;
-  Food: undefined;
-  MoneyTip: undefined;
-  Minecraft: undefined;
-  Friends: undefined;
+  MainTabs: { screen?: keyof TabParamList } | undefined;
   MangaList: undefined;
   MangaViewer: { id: string; title: string };
   GameTips: undefined;
   GameTipDetail: { id: string };
   GameTipWrite: undefined;
-  FashionDetail: { id: string };
-  FashionUpload: undefined;
+  Worry: undefined;
   WorryDetail: { id: string };
   WorryWrite: undefined;
-  HotplaceDetail: { id: string };
   BookReview: undefined;
   BookReviewDetail: { id: string };
   BookReviewWrite: undefined;
   HoneyTip: undefined;
   TipDetail: { id: string };
   TipWrite: undefined;
-  YoutubePick: undefined;
-  YoutubeWrite: undefined;
-  GameFriendDetail: { id: string };
-  GameFriendWrite: undefined;
+  ComingSoon: { title: string };
 };
 
 // CardGrid 하위 호환용

@@ -11,13 +11,14 @@ import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
 import { checkContent } from '../utils/contentFilter';
 import { PIX, FONT } from '../theme/arcade';
+import { writeStyles } from '../styles/writeScreen';
 
 type Nav = StackNavigationProp<MainStackParamList>;
 
-const MIN_INK = '#171717';
-const MIN_LINE = '#ECECEC';
-const MIN_SUB = '#8A8A8E';
-const MIN_BG = '#FAFAF9';
+const MIN_INK = '#2D2550';
+const MIN_LINE = '#ECE8F7';
+const MIN_SUB = '#8A84A8';
+const MIN_BG = '#F4F1FF';
 
 const GAME_OPTIONS = [
   '마인크래프트', '브롤스타즈', '로블록스', '포트나이트',
@@ -83,9 +84,9 @@ export default function GameTipWriteScreen() {
         {/* 헤더 */}
         <View style={styles.header}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBox}>
-            <Text style={styles.backIcon}>◀</Text>
+            <Text style={styles.backIcon}>‹</Text>
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>게임 팁 작성</Text>
+          <Text style={styles.headerTitle}>게임 소식 쓰기</Text>
           <TouchableOpacity
             style={[styles.submitBtn, loading && styles.submitBtnDisabled]}
             onPress={handleSubmit}
@@ -194,103 +195,4 @@ export default function GameTipWriteScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: MIN_BG },
-  safe: { flex: 1 },
-  kav: { flex: 1 },
-
-  /* 헤더 */
-  header: {
-    flexDirection: 'row', alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1, borderBottomColor: MIN_LINE,
-    paddingHorizontal: 16, paddingVertical: 14, gap: 10,
-  },
-  backBox: {
-    width: 34, height: 34,
-    backgroundColor: PIX.ink,
-    alignItems: 'center', justifyContent: 'center',
-    ...Platform.select({
-      ios: { shadowColor: PIX.ink, shadowOffset: { width: 2, height: 2 }, shadowOpacity: 1, shadowRadius: 0 },
-      android: { elevation: 2 },
-    }),
-  },
-  backIcon: { fontFamily: FONT.pixEN, fontSize: 13, color: '#FFFFFF' },
-  headerTitle: { fontFamily: FONT.pixKR, fontSize: 14, color: PIX.ink, flex: 1 },
-  submitBtn: {
-    backgroundColor: PIX.accent,
-    paddingHorizontal: 16, paddingVertical: 8,
-    borderWidth: 2, borderColor: PIX.ink,
-    minWidth: 52, alignItems: 'center',
-    ...Platform.select({
-      ios: { shadowColor: PIX.ink, shadowOffset: { width: 2, height: 2 }, shadowOpacity: 1, shadowRadius: 0 },
-      android: { elevation: 2 },
-    }),
-  },
-  submitBtnDisabled: { opacity: 0.5 },
-  submitText: { fontFamily: FONT.pixKR, fontSize: 13, color: '#FFFFFF' },
-
-  /* 폼 */
-  scroll: { padding: 18, gap: 20, paddingBottom: 40 },
-
-  errorBox: {
-    backgroundColor: 'rgba(229,83,60,0.08)',
-    borderRadius: 8, borderWidth: 1.5, borderColor: PIX.accent,
-    padding: 12,
-  },
-  errorText: { fontSize: 13, fontWeight: '700', color: PIX.accent },
-
-  field: { gap: 6 },
-  label: { fontSize: 13, fontWeight: '800', color: MIN_INK },
-  required: { color: PIX.accent },
-  optional: { fontSize: 12, fontWeight: '600', color: MIN_SUB },
-
-  /* 게임 선택 버튼 */
-  picker: {
-    height: 48,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 10, borderWidth: 1.5, borderColor: MIN_LINE,
-    paddingHorizontal: 14,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-  },
-  pickerText: { fontSize: 14, fontWeight: '600', color: MIN_INK },
-  pickerPlaceholder: { color: MIN_SUB },
-  pickerArrow: { fontSize: 10, color: MIN_SUB },
-
-  input: {
-    height: 48,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 10, borderWidth: 1.5, borderColor: MIN_LINE,
-    paddingHorizontal: 14,
-    fontSize: 14, fontWeight: '600', color: MIN_INK,
-  },
-  textarea: {
-    minHeight: 180,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 10, borderWidth: 1.5, borderColor: MIN_LINE,
-    paddingHorizontal: 14, paddingVertical: 12,
-    fontSize: 14, fontWeight: '500', color: MIN_INK, lineHeight: 22,
-  },
-  counter: { fontSize: 11, fontWeight: '600', color: MIN_SUB, textAlign: 'right' },
-
-  /* 모달 */
-  modalOverlay: {
-    flex: 1, backgroundColor: 'rgba(0,0,0,0.4)',
-    alignItems: 'center', justifyContent: 'center', padding: 32,
-  },
-  modalBox: {
-    backgroundColor: '#fff', borderRadius: 16, padding: 20,
-    width: '100%', gap: 2,
-  },
-  modalTitle: { fontFamily: FONT.pixKR, fontSize: 16, color: PIX.ink, marginBottom: 4 },
-  modalDivider: { height: 1, backgroundColor: MIN_LINE, marginBottom: 8 },
-  modalOption: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingVertical: 13, paddingHorizontal: 4,
-    borderBottomWidth: 1, borderBottomColor: '#F5F5F4',
-  },
-  modalOptionActive: { backgroundColor: '#F5F5F4', borderRadius: 8, paddingHorizontal: 8 },
-  modalOptionText: { fontSize: 15, fontWeight: '600', color: MIN_INK },
-  modalOptionTextActive: { fontWeight: '800', color: PIX.ink },
-  modalCheck: { fontSize: 16, fontWeight: '800', color: PIX.accent },
-});
+const styles = writeStyles;

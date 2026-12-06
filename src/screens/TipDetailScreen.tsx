@@ -8,6 +8,9 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
+import { RichText } from '../utils/richText';
+import { ReadHeader, Chip, AuthorRow, ReactionRow, readStyles as r } from '../components/Read';
+import { BOARD_SIG, CAT_COLORS } from '../styles/listScreen';
 import { showReportDialog } from '../utils/report';
 import { detailStyles as d } from '../styles/detailScreen';
 
@@ -74,55 +77,23 @@ export default function TipDetailScreen() {
   }
 
   return (
-    <View style={d.root}>
-      <SafeAreaView style={d.safe} edges={['top', 'bottom']}>
+    <View style={r.root}>
+      <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
+        <ReadHeader board="상식 · 꿀팁" color={BOARD_SIG.tip} onBack={() => navigation.goBack()} />
 
-        <View style={d.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={d.backBox}>
-            <Text style={d.backIcon}>◀</Text>
-          </TouchableOpacity>
-          <Text style={d.headerTitle}>글 읽기</Text>
-        </View>
-
-        {loading && <View style={d.center}><ActivityIndicator size="large" color="#171717" /></View>}
+        {loading && <View style={d.center}><ActivityIndicator size="large" color="#4B3F8C" /></View>}
 
         {!loading && tip && (
-          <>
-            <ScrollView style={d.scroll} contentContainerStyle={d.scrollContent}
-              showsVerticalScrollIndicator={false}>
-
-              <Text style={d.title}>{tip.title}</Text>
-              <View style={d.metaRow}>
-                <Text style={d.metaText}>{tip.profiles[0]?.nickname ?? '익명'}</Text>
-                <Text style={d.metaDot}>·</Text>
-                <Text style={d.metaText}>{formatDate(tip.created_at)}</Text>
-              </View>
-
-              <View style={d.divider} />
-
-              <Text style={d.body}>{tip.content}</Text>
-
-              {tip.image_url && (
-                <Image source={{ uri: tip.image_url }} style={d.image} resizeMode="cover" />
-              )}
-            </ScrollView>
-
-            {/* 하단 바 */}
-            <View style={d.bottomBar}>
-              <TouchableOpacity style={d.bottomAction} onPress={handleLike} disabled={liked}>
-                <Text style={d.bottomActionText}>{liked ? '♥' : '♡'}</Text>
-                <Text style={d.bottomActionBold}>{likeCount}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={d.bottomReport}
-                onPress={isAdmin ? handleDelete : handleReport}>
-                <Text style={isAdmin ? d.bottomDeleteText : d.bottomReportText}>
-                  {isAdmin ? '삭제' : '⚑ 신고'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </>
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={r.content} showsVerticalScrollIndicator={false}>
+            {!!tip.category && <Chip label={tip.category} color={CAT_COLORS.tip[tip.category] ?? BOARD_SIG.tip} />}
+            <Text style={r.title}>{tip.title}</Text>
+            <AuthorRow name={tip.profiles[0]?.nickname} date={formatDate(tip.created_at)} />
+            <RichText style={r.body} text={tip.content} />
+            {tip.image_url && <Image source={{ uri: tip.image_url }} style={r.image} resizeMode="cover" />}
+            <ReactionRow liked={liked} likeCount={likeCount} onLike={handleLike}
+              isAdmin={isAdmin} onReport={handleReport} onDelete={handleDelete} />
+          </ScrollView>
         )}
-
       </SafeAreaView>
     </View>
   );

@@ -9,8 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Circle } from 'react-native-svg';
 
 import { TabParamList, MainStackParamList } from './types';
-import { PIX, FONT } from '../theme/arcade';
-import { PixIcon, GRID_PEN } from '../components/pixel/PixIcon';
+import { MK, FONT } from '../theme/arcade';
 
 import HomeScreen from '../screens/HomeScreen';
 import PopularScreen from '../screens/PopularScreen';
@@ -20,12 +19,9 @@ type Nav = StackNavigationProp<MainStackParamList>;
 const Tab = createBottomTabNavigator<TabParamList>();
 
 // 글쓰기 선택지
-const WRITE_OPTIONS: { label: string; emoji: string; screen: keyof MainStackParamList }[] = [
-  { label: '고민 털어놓기', emoji: '💬', screen: 'WorryWrite' },
-  { label: '오늘의 TMI',   emoji: '🗯️', screen: 'TMI' },
-  { label: '독후감 & 책',   emoji: '📚', screen: 'BookReviewWrite' },
-  { label: '게임 친구 구하기', emoji: '🎮', screen: 'GameFriendWrite' },
-  { label: '오늘 뭐 입었어', emoji: '👗', screen: 'FashionUpload' },
+const WRITE_OPTIONS: { label: string; desc: string; color: string; screen: keyof MainStackParamList }[] = [
+  { label: '자유 이야기', desc: '고민 · TMI 아무거나 (익명 가능)', color: MK.sky, screen: 'WorryWrite' },
+  { label: '독후감',     desc: '읽은 책 이야기',                 color: MK.mint, screen: 'BookReviewWrite' },
 ];
 
 // 빈 화면 (WriteTab용 — 실제로 보이지 않음)
@@ -73,9 +69,12 @@ function WriteModal({ visible, onClose }: { visible: boolean; onClose: () => voi
           {WRITE_OPTIONS.map(opt => (
             <TouchableOpacity key={opt.screen} style={modal.option}
               activeOpacity={0.7} onPress={() => handleSelect(opt.screen)}>
-              <Text style={modal.optionEmoji}>{opt.emoji}</Text>
-              <Text style={modal.optionLabel}>{opt.label}</Text>
-              <Text style={modal.optionArrow}>▶</Text>
+              <View style={[modal.optionDot, { backgroundColor: opt.color }]} />
+              <View style={{ flex: 1 }}>
+                <Text style={modal.optionLabel}>{opt.label}</Text>
+                <Text style={modal.optionDesc}>{opt.desc}</Text>
+              </View>
+              <Text style={modal.optionArrow}>›</Text>
             </TouchableOpacity>
           ))}
           <TouchableOpacity style={modal.cancelBtn} onPress={onClose}>
@@ -125,8 +124,8 @@ const TAB_META: { key: string; icon: string; label: string }[] = [
   { key: 'MyTab',      icon: 'user',  label: '마이' },
 ];
 
-const ACTIVE_COLOR = '#E5533C';
-const INACTIVE_COLOR = '#8A96A6';
+const ACTIVE_COLOR = MK.primary;
+const INACTIVE_COLOR = '#6E6890';
 
 function CustomTabBar({ state, navigation, onWritePress }: TabBarProps) {
   const insets = useSafeAreaInsets();
@@ -150,7 +149,9 @@ function CustomTabBar({ state, navigation, onWritePress }: TabBarProps) {
               <TouchableOpacity key={meta.key} style={tab.writeOuter}
                 activeOpacity={0.8} onPress={onPress}>
                 <View style={tab.writeBtn}>
-                  <PixIcon grid={GRID_PEN} s={3} map={{ k: PIX.ink }} />
+                  <Svg width={24} height={24} viewBox="0 0 24 24">
+                    <Path d="M4 20l4-1L19 8l-3-3L5 16z" fill="none" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+                  </Svg>
                 </View>
                 <Text style={tab.writeLabel}>{meta.label}</Text>
               </TouchableOpacity>
@@ -178,7 +179,7 @@ const tab = StyleSheet.create({
   wrap: {
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
-    borderTopColor: '#E3E7EC',
+    borderTopColor: MK.line,
   },
   bar: {
     flexDirection: 'row',
@@ -211,23 +212,26 @@ const tab = StyleSheet.create({
     paddingVertical: 2,
   },
   writeBtn: {
-    width: 40,
-    height: 40,
-    backgroundColor: PIX.coin,
-    borderWidth: 2.5,
-    borderColor: PIX.ink,
+    width: 54,
+    height: 54,
+    marginTop: -14,
+    borderRadius: 27,
+    backgroundColor: MK.pink,
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
-    ...Platform.select({
-      ios: { shadowColor: PIX.ink, shadowOffset: { width: 2.5, height: 2.5 }, shadowOpacity: 1, shadowRadius: 0 },
-      android: { elevation: 6 },
-    }),
+    shadowColor: '#FF6B8A',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    elevation: 8,
   },
   writeLabel: {
     fontFamily: SYSTEM_FONT,
     fontSize: 10.5,
     fontWeight: '700',
-    color: PIX.ink,
+    color: MK.pinkInk,
   },
 });
 
@@ -255,9 +259,9 @@ const modal = StyleSheet.create({
     marginBottom: 12,
   },
   title: {
-    fontFamily: FONT.pixKR,
-    fontSize: 16,
-    color: PIX.ink,
+    fontFamily: FONT.kr,
+    fontSize: 19,
+    color: MK.ink,
   },
   divider: {
     height: 1,
@@ -273,28 +277,27 @@ const modal = StyleSheet.create({
     borderBottomColor: '#F5F5F4',
     gap: 12,
   },
-  optionEmoji: { fontSize: 22 },
+  optionDot: { width: 40, height: 40, borderRadius: 14 },
+  optionDesc: { fontSize: 12, color: MK.sub, marginTop: 2 },
   optionLabel: {
-    flex: 1,
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#171717',
+    fontFamily: FONT.kr,
+    fontSize: 16,
+    color: MK.ink,
   },
   optionArrow: {
-    fontFamily: FONT.pixEN,
-    fontSize: 10,
-    color: '#8A8A8E',
+    fontSize: 24,
+    color: MK.faint,
   },
   cancelBtn: {
     marginTop: 8,
     alignItems: 'center',
     paddingVertical: 12,
-    backgroundColor: '#F5F5F4',
-    borderRadius: 10,
+    backgroundColor: '#F1EEFF',
+    borderRadius: 14,
   },
   cancelText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#8A8A8E',
+    color: MK.primary,
   },
 });

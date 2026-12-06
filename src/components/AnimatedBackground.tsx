@@ -1,122 +1,78 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Dimensions, Easing, StyleSheet, Text, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { PIX, FONT } from '../theme/arcade';
+import { MK, FONT } from '../theme/arcade';
 
 const { width: W, height: H } = Dimensions.get('window');
 
 // ═══════════════════════════════════════════════════════════
-// MAKA 대각선 흐르는 마퀴 배경 (HTML PixBgMarquee 재현)
-// 격자형으로 "MAKA" 텍스트를 체커보드 배치 → 24도 회전 → 대각선 이동 루프
+// MAKA 배경: 왼쪽 위 → 오른쪽 아래로 기울어진 줄에
+// 둥근 "MAKA" 글씨가 오른쪽 아래 방향으로 천천히 흘러가요.
 // ═══════════════════════════════════════════════════════════
 
-const CELL_W = 200;
-const CELL_H = 100;
-const COLS   = 8;
-const ROWS   = 24;
-const BG_OPACITY = 0.16;
-const ANIM_DURATION = 36000; // 36초 1사이클
+const WORD = 'MAKA · ';
+const REPEAT = 8;
+const ROW_GAP = 104;          // 줄 간격
+const ROWS = Math.ceil((W + H) / ROW_GAP) + 4;
+const SHIFT = 200;            // 한 사이클 이동 거리 (글자 한 묶음 폭쯤)
+const OPACITY = 0.27;         // 진하기 (높일수록 진함)
+const DURATION = 14000;       // 한 사이클 14초
 
-// 셀 좌표를 미리 계산 (체커보드 패턴: (col+row)%2 === 0 인 셀만)
-const CELLS: { left: number; top: number }[] = [];
-for (let r = 0; r < ROWS; r++) {
-  for (let c = 0; c < COLS; c++) {
-    if ((c + r) % 2 === 0) {
-      CELLS.push({ left: c * CELL_W, top: r * CELL_H });
-    }
-  }
-}
-
-function PixBgMarquee() {
+// soft: 게시판처럼 글을 읽는 화면에서는 글씨를 더 흐리게
+export default function AnimatedBackground({ soft }: { bgColor?: string; textColor?: string; soft?: boolean }) {
   const anim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     const loop = Animated.loop(
-      Animated.timing(anim, {
-        toValue: 1,
-        duration: ANIM_DURATION,
-        easing: Easing.linear,
-        useNativeDriver: true,
-      }),
+      Animated.timing(anim, { toValue: 1, duration: DURATION, easing: Easing.linear, useNativeDriver: true }),
     );
     loop.start();
     return () => loop.stop();
   }, []);
 
-  // 1 사이클에 한 셀분(CELL_W, CELL_H)만큼 이동 → 패턴 반복으로 끊김 없음
-  const translateX = anim.interpolate({ inputRange: [0, 1], outputRange: [0, CELL_W] });
-  const translateY = anim.interpolate({ inputRange: [0, 1], outputRange: [0, CELL_H] });
+  const tx = anim.interpolate({ inputRange: [0, 1], outputRange: [-SHIFT, 0] });
+  const line = WORD.repeat(REPEAT);
 
   return (
-    <View style={styles.marqueeClip} pointerEvents="none">
-      <Animated.View
-        style={[
-          styles.marqueeGrid,
-          {
-            width: COLS * CELL_W,
-            height: ROWS * CELL_H,
-            opacity: BG_OPACITY,
-            transform: [
-              { translateX: -W * 0.6 },
-              { translateY: -H * 0.6 },
-              { rotate: '24deg' },
-              { translateX },
-              { translateY },
-            ],
-          },
-        ]}
-      >
-        {CELLS.map((pos, i) => (
-          <Text
+    <View style={styles.bg} pointerEvents="none">
+      <View style={[styles.rotator, { opacity: soft ? 0.14 : OPACITY }]}>
+        {Array.from({ length: ROWS }).map((_, i) => (
+          <Animated.Text
             key={i}
+            numberOfLines={1}
             style={[
-              styles.makaText,
-              { left: pos.left, top: pos.top, width: CELL_W, lineHeight: CELL_H },
+              styles.row,
+              {
+                color: MK.flow[i % 3],
+                marginLeft: i % 2 === 0 ? 0 : 90,
+                transform: [{ translateX: tx }],
+              },
             ]}
           >
-            MAKA
-          </Text>
+            {line}
+          </Animated.Text>
         ))}
-      </Animated.View>
-    </View>
-  );
-}
-
-// ═══════════════════════════════════════════════════════════
-// 메인
-// ═══════════════════════════════════════════════════════════
-
-interface Props { bgColor?: string; textColor?: string }
-
-export default function AnimatedBackground(_props: Props) {
-  return (
-    <View style={styles.bg}>
-      {/* L1: 하늘 그라데이션 */}
-      <LinearGradient colors={[PIX.skyTop, PIX.skyBot]} style={StyleSheet.absoluteFillObject} />
-
-      {/* L2: MAKA 대각선 흐르는 마퀴 */}
-      <PixBgMarquee />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  bg: {
-    ...StyleSheet.absoluteFillObject,
-    overflow: 'hidden',
-  },
-  marqueeClip: {
-    ...StyleSheet.absoluteFillObject,
-    overflow: 'hidden',
-  },
-  marqueeGrid: {
+  bg: { ...StyleSheet.absoluteFillObject, backgroundColor: MK.bg, overflow: 'hidden' },
+  rotator: {
     position: 'absolute',
+    left: -W,
+    top: -H * 0.5,
+    width: W * 3,
+    height: H * 2,
+    transform: [{ rotate: '24deg' }],
+    justifyContent: 'flex-start',
   },
-  makaText: {
-    position: 'absolute',
-    fontFamily: FONT.pixEN,
-    fontSize: 34,
-    color: PIX.ink,
-    textAlign: 'center',
+  row: {
+    fontFamily: FONT.en,
+    fontSize: 54,
+    letterSpacing: 4,
+    height: ROW_GAP,
+    lineHeight: ROW_GAP,
+    width: W * 4,
   },
 });

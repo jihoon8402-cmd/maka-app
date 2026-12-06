@@ -1,10 +1,11 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import { View, Text, TouchableOpacity, FlatList, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, FlatList, ScrollView, ActivityIndicator, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
+import AnimatedBackground from '../components/AnimatedBackground';
 import { listStyles as s, LIST_COLORS, CAT_COLORS, chipInk } from '../styles/listScreen';
 
 type Nav = StackNavigationProp<MainStackParamList>;
@@ -12,7 +13,7 @@ const CC = CAT_COLORS.tip;
 const CATS = ['전체', '공부', '생활', '요리', '게임', '기타'] as const;
 
 interface Tip {
-  id: string; title: string; category: string;
+  id: string; title: string; content: string | null; category: string;
   likes: number; created_at: string;
   profiles: { nickname: string }[];
 }
@@ -24,7 +25,10 @@ function timeAgo(iso: string): string {
   if (mins < 60) return `${mins}분 전`;
   const hours = Math.floor(mins / 60);
   if (hours < 24) return `${hours}시간 전`;
-  return `${Math.floor(hours / 24)}일 전`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}일 전`;
+  const d = new Date(iso);
+  return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
 }
 
 export default function TipsScreen() {
@@ -48,14 +52,19 @@ export default function TipsScreen() {
     setLoading(true); setError(null);
     const { data, error: dbErr } = await supabase
       .from('tips')
-      .select('id, title, category, likes, created_at, profiles!tips_author_id_profiles_fkey(nickname)')
+      .select('id, title, content, category, likes, created_at, profiles!tips_author_id_profiles_fkey(nickname)')
       .order('created_at', { ascending: false });
     if (dbErr) { setError(dbErr.message); setLoading(false); return; }
     setTips((data ?? []) as Tip[]); setLoading(false);
   }
 
-  const filtered = useMemo(() =>
-    cat === '전체' ? tips : tips.filter(t => t.category === cat), [tips, cat]);
+  const [search, setSearch] = useState('');
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return tips.filter(t =>
+      (cat === '전체' || t.category === cat) &&
+      (!q || t.title.toLowerCase().includes(q) || (t.content ?? '').toLowerCase().includes(q)));
+  }, [tips, cat, search]);
 
   function renderItem({ item }: { item: Tip }) {
     const c = CC[item.category] ?? CC['전체'];
@@ -68,6 +77,7 @@ export default function TipsScreen() {
           </View>
           <Text style={s.itemTitle} numberOfLines={1}>{item.title}</Text>
         </View>
+        {!!item.content && <Text style={s.preview} numberOfLines={2}>{item.content.replace(/\*\*/g, '')}</Text>}
         <View style={s.row2}>
           <View style={s.metaLeft}>
             <Text style={s.metaText}>{item.profiles[0]?.nickname ?? '익명'}</Text>
@@ -84,18 +94,23 @@ export default function TipsScreen() {
 
   return (
     <View style={s.root}>
+      <AnimatedBackground soft />
       <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
         <View style={s.header}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={s.backBox}>
-            <Text style={s.backIcon}>◀</Text>
+            <Text style={s.backIcon}>‹</Text>
           </TouchableOpacity>
-          <Text style={s.headerTitle}>흔한 꿀팁</Text>
+          <Text style={s.headerTitle}>상식 · 꿀팁</Text>
+        </View>
+        <View style={s.searchWrap}>
+          <TextInput style={s.searchInput} placeholder="궁금한 걸 찾아봐요" placeholderTextColor={LIST_COLORS.meta}
+            value={search} onChangeText={setSearch} returnKeyType="search" />
         </View>
         <View style={s.tabWrap}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabScroll}>
             {CATS.map(c => (
               <TouchableOpacity key={c}
-                style={[s.tab, cat === c && { borderBottomColor: CC[c] ?? CC['전체'] }]}
+                style={[s.tab, cat === c && { backgroundColor: CC[c] ?? CC['전체'], borderColor: CC[c] ?? CC['전체'] }]}
                 onPress={() => setCat(c)}>
                 <Text style={[s.tabText, cat === c && s.tabTextActive]}>{c}</Text>
               </TouchableOpacity>

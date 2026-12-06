@@ -109,7 +109,7 @@ export default function SignUpScreen() {
   if (success) {
     return (
       <View style={s.root}>
-        <AnimatedBackground />
+        <AnimatedBackground soft />
         <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
           <View style={s.successWrap}>
             <PixBox deep bg="rgba(255,255,255,0.94)" style={s.successCard}>
@@ -133,7 +133,7 @@ export default function SignUpScreen() {
   // ── 회원가입 폼 ──
   return (
     <View style={s.root}>
-      <AnimatedBackground />
+      <AnimatedBackground soft />
       <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -164,7 +164,7 @@ export default function SignUpScreen() {
                 <TextInput
                   style={s.input}
                   placeholder="이메일"
-                  placeholderTextColor="#999"
+                  placeholderTextColor="#8A84A8"
                   value={email}
                   onChangeText={t => { setEmail(t); setError(''); }}
                   autoCapitalize="none"
@@ -176,7 +176,7 @@ export default function SignUpScreen() {
                 <TextInput
                   style={s.input}
                   placeholder="비밀번호 (6자 이상)"
-                  placeholderTextColor="#999"
+                  placeholderTextColor="#8A84A8"
                   value={password}
                   onChangeText={t => { setPassword(t); setError(''); }}
                   secureTextEntry
@@ -187,7 +187,7 @@ export default function SignUpScreen() {
                 <TextInput
                   style={s.input}
                   placeholder="비밀번호 확인"
-                  placeholderTextColor="#999"
+                  placeholderTextColor="#8A84A8"
                   value={passwordConfirm}
                   onChangeText={t => { setPasswordConfirm(t); setError(''); }}
                   secureTextEntry
@@ -197,8 +197,8 @@ export default function SignUpScreen() {
               <View style={s.inputWrap}>
                 <TextInput
                   style={s.input}
-                  placeholder="닉네임"
-                  placeholderTextColor="#999"
+                  placeholder="닉네임 (실명·학교 이름은 쓰지 마세요)"
+                  placeholderTextColor="#8A84A8"
                   value={nickname}
                   onChangeText={t => { setNickname(t); setError(''); }}
                   returnKeyType="next"
@@ -212,7 +212,7 @@ export default function SignUpScreen() {
                   <TextInput
                     style={s.input}
                     placeholder="생년월일  ·  20000115"
-                    placeholderTextColor="#999"
+                    placeholderTextColor="#8A84A8"
                     value={birthday}
                     onChangeText={onBirthdayChange}
                     keyboardType="number-pad"
@@ -221,7 +221,7 @@ export default function SignUpScreen() {
                   />
                 </View>
                 <Text style={s.inputHint}>
-                  숫자만 입력 → 자동 YYYY-MM-DD 변환 · 만 14세 이상만 가입 가능
+                  숫자 8자리만 쓰면 돼요 · 만 14세 이상만 가입할 수 있어요
                 </Text>
               </View>
 
@@ -269,12 +269,9 @@ const s = StyleSheet.create({
   logoWrap: { alignItems: 'center', marginBottom: 24 },
   logoText: {
     fontFamily: FONT.pixEN,
-    fontSize: 48,
-    color: PIX.ink,
-    letterSpacing: 6,
-    textShadowColor: 'rgba(0,0,0,0.18)',
-    textShadowOffset: { width: 3, height: 3 },
-    textShadowRadius: 0,
+    fontSize: 44,
+    color: PIX.purple,
+    letterSpacing: 4,
   },
   logoSub: {
     fontFamily: FONT.pixKR,
@@ -285,7 +282,7 @@ const s = StyleSheet.create({
   },
 
   /* 카드 */
-  card: { padding: 20, gap: 12 },
+  card: { padding: 22, gap: 12 },
   cardTitle: {
     fontFamily: FONT.pixKR,
     fontSize: 18,
@@ -295,36 +292,36 @@ const s = StyleSheet.create({
 
   /* 에러 */
   errorBox: {
-    backgroundColor: 'rgba(229,83,60,0.1)',
-    borderWidth: 2,
-    borderColor: PIX.accent,
+    backgroundColor: '#FFF0F2',
+    borderWidth: 1.5,
+    borderColor: '#F7A8B5',
+    borderRadius: 12,
     padding: 10,
   },
   errorText: {
     fontFamily: FONT.pixKR,
     fontSize: 13,
-    color: PIX.accent,
+    color: PIX.red,
     lineHeight: 19,
   },
 
   /* 입력 필드 */
   inputWrap: {
-    borderWidth: 3,
-    borderColor: PIX.ink,
-    backgroundColor: '#fff',
+    borderWidth: 1.5,
+    borderColor: '#E4DFF5',
+    borderRadius: 18,
+    backgroundColor: '#FAF9FF',
   },
   input: {
-    height: 46,
-    paddingHorizontal: 14,
-    fontFamily: FONT.pixKR,
-    fontSize: 14,
+    height: 54,
+    paddingHorizontal: 16,
+    fontSize: 16,
     color: PIX.ink,
   },
   inputHint: {
     fontFamily: FONT.pixKR,
     fontSize: 11,
-    color: PIX.ink,
-    opacity: 0.5,
+    color: '#5E5780',
     marginTop: 5,
     marginLeft: 2,
     lineHeight: 16,
@@ -332,30 +329,25 @@ const s = StyleSheet.create({
 
   /* 버튼 */
   btn: {
-    height: 50,
-    backgroundColor: PIX.accent,
-    borderWidth: 3,
-    borderColor: PIX.ink,
+    height: 56,
+    backgroundColor: PIX.purple,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 4,
-    ...Platform.select({
-      ios: { shadowColor: PIX.ink, shadowOffset: { width: 4, height: 4 }, shadowOpacity: 1, shadowRadius: 0 },
-      android: { elevation: 6 },
-    }),
+    shadowColor: '#4B3F8C', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.25, shadowRadius: 8, elevation: 4,
   },
   btnDisabled: { opacity: 0.6 },
   btnText: {
     fontFamily: FONT.pixKR,
-    fontSize: 16,
+    fontSize: 18,
     color: '#fff',
-    letterSpacing: 2,
   },
 
   /* 하단 */
   divider: {
-    height: 2,
-    backgroundColor: 'rgba(20,36,59,0.1)',
+    height: 1,
+    backgroundColor: '#ECE8F7',
     marginVertical: 2,
   },
   linkText: {
@@ -366,7 +358,7 @@ const s = StyleSheet.create({
     opacity: 0.7,
   },
   linkBold: {
-    color: PIX.accent,
+    color: PIX.purple,
     opacity: 1,
   },
 

@@ -10,6 +10,7 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
 import { checkContent } from '../utils/contentFilter';
+import { writeStyles } from '../styles/writeScreen';
 
 type Nav = StackNavigationProp<MainStackParamList>;
 
@@ -56,7 +57,7 @@ export default function TipWriteScreen() {
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.cancelBtn}>
             <Text style={styles.cancelText}>취소</Text>
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>꿀팁 작성 (관리자)</Text>
+          <Text style={styles.headerTitle}>상식 · 꿀팁 쓰기</Text>
           <TouchableOpacity style={[styles.submitBtn, loading && { opacity: 0.5 }]}
             onPress={handleSubmit} disabled={loading}>
             {loading ? <ActivityIndicator size="small" color="#fff" />
@@ -114,47 +115,4 @@ export default function TipWriteScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#1a3a4a' },
-  safe: { flex: 1, backgroundColor: 'transparent' },
-  header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    backgroundColor: 'rgba(255,255,255,0.07)',
-    borderBottomWidth: 1.5, borderBottomColor: 'rgba(255,255,255,0.1)',
-    paddingHorizontal: 14, paddingVertical: 10,
-  },
-  cancelBtn: { width: 60 },
-  cancelText: { fontSize: 14, fontWeight: '700', color: '#80deea' },
-  headerTitle: { fontSize: 16, fontWeight: '900', color: '#fff' },
-  submitBtn: {
-    backgroundColor: '#00acc1', paddingHorizontal: 16, paddingVertical: 6,
-    borderRadius: 8, borderWidth: 2, borderColor: '#fff', minWidth: 52, alignItems: 'center',
-  },
-  submitText: { fontSize: 14, fontWeight: '900', color: '#fff' },
-  scroll: { padding: 18, gap: 20 },
-  errorBox: { backgroundColor: 'rgba(255,138,101,0.12)', borderRadius: 8,
-    borderWidth: 1.5, borderColor: '#ff8a65', padding: 12 },
-  errorText: { fontSize: 13, fontWeight: '700', color: '#ff8a65' },
-  field: { gap: 8 },
-  label: { fontSize: 13, fontWeight: '800', color: '#80deea' },
-  req: { color: '#ff8a65' }, opt: { fontSize: 12, fontWeight: '600', color: '#335a6a' },
-  catRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  catChip: {
-    paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20,
-    borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.2)',
-  },
-  catChipText: { fontSize: 13, fontWeight: '700', color: '#80deea' },
-  catChipActive: { color: '#1a3a4a' },
-  input: {
-    height: 48, backgroundColor: 'rgba(255,255,255,0.08)',
-    borderRadius: 10, borderWidth: 1.5, borderColor: 'rgba(77,208,225,0.3)',
-    paddingHorizontal: 14, fontSize: 14, fontWeight: '600', color: '#fff',
-  },
-  textarea: {
-    minHeight: 180, backgroundColor: 'rgba(255,255,255,0.08)',
-    borderRadius: 10, borderWidth: 1.5, borderColor: 'rgba(77,208,225,0.3)',
-    paddingHorizontal: 14, paddingVertical: 12,
-    fontSize: 14, fontWeight: '500', color: '#fff', lineHeight: 22,
-  },
-  counter: { fontSize: 11, fontWeight: '600', color: '#335a6a', textAlign: 'right' },
-});
+const styles = writeStyles;

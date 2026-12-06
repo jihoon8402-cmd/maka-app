@@ -9,6 +9,9 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
+import { RichText } from '../utils/richText';
+import { ReadHeader, AuthorRow, ReactionRow, CommentItem, readStyles as r } from '../components/Read';
+import { BOARD_SIG } from '../styles/listScreen';
 import { showReportDialog } from '../utils/report';
 import { detailStyles as d } from '../styles/detailScreen';
 
@@ -38,7 +41,10 @@ function timeAgo(iso: string): string {
   if (mins < 60) return `${mins}분 전`;
   const hours = Math.floor(mins / 60);
   if (hours < 24) return `${hours}시간 전`;
-  return `${Math.floor(hours / 24)}일 전`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}일 전`;
+  const d = new Date(iso);
+  return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
 }
 
 export default function BookReviewDetailScreen() {
@@ -118,100 +124,50 @@ export default function BookReviewDetailScreen() {
   const safeRating = review ? Math.min(5, Math.max(1, review.rating)) : 0;
 
   return (
-    <View style={d.root}>
-      <SafeAreaView style={d.safe} edges={['top', 'bottom']}>
+    <View style={r.root}>
+      <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
+        <ReadHeader board="독후감" color={BOARD_SIG.book} onBack={() => navigation.goBack()} />
 
-        <View style={d.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={d.backBox}>
-            <Text style={d.backIcon}>◀</Text>
-          </TouchableOpacity>
-          <Text style={d.headerTitle}>글 읽기</Text>
-        </View>
-
-        {loading && <View style={d.center}><ActivityIndicator size="large" color="#171717" /></View>}
+        {loading && <View style={d.center}><ActivityIndicator size="large" color="#4B3F8C" /></View>}
 
         {!loading && review && (
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={d.kav}>
-
-            <ScrollView style={d.scroll} contentContainerStyle={d.scrollContent}
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}
               showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-
-              {/* 별점 */}
-              <Text style={d.stars}>
-                {'★'.repeat(safeRating)}
-                <Text style={d.starsEmpty}>{'★'.repeat(5 - safeRating)}</Text>
-              </Text>
-
-              <Text style={d.titleSerif}>{review.book_title}</Text>
-
-              {review.one_line ? (
-                <Text style={{ fontSize: 14, color: '#8A8A8E', fontStyle: 'italic', lineHeight: 20, marginTop: 6 }}>
-                  "{review.one_line}"
+              <View style={r.content}>
+                <Text style={d.stars}>
+                  {'★'.repeat(safeRating)}
+                  <Text style={d.starsEmpty}>{'★'.repeat(5 - safeRating)}</Text>
                 </Text>
-              ) : null}
-
-              <View style={d.metaRow}>
-                <Text style={d.metaText}>{review.profiles[0]?.nickname ?? '익명'}</Text>
-                <Text style={d.metaDot}>·</Text>
-                <Text style={d.metaText}>{formatDate(review.created_at)}</Text>
+                <Text style={r.title}>{review.book_title}</Text>
+                {review.one_line ? <Text style={r.sub}>“{review.one_line}”</Text> : null}
+                <AuthorRow name={review.profiles[0]?.nickname} date={formatDate(review.created_at)} />
+                <RichText style={r.body} text={review.content} />
+                <ReactionRow liked={liked} likeCount={likeCount} onLike={handleLike} commentCount={comments.length}
+                  isAdmin={isAdmin} onReport={handleReport} onDelete={handleDelete} />
               </View>
 
-              <View style={d.divider} />
-
-              <Text style={d.bodySerif}>{review.content}</Text>
-
-              {/* 댓글 */}
-              <View style={d.cmtSection}>
-                <Text style={d.cmtHeader}>댓글 {comments.length}</Text>
-                {comments.length === 0 && <Text style={d.cmtEmpty}>첫 댓글을 남겨봐요</Text>}
-                {comments.map((c, i) => (
-                  <View key={c.id} style={[d.cmtItem, i === comments.length - 1 && d.cmtItemLast]}>
-                    <View style={d.cmtAuthorRow}>
-                      <Text style={d.cmtAuthor}>{c.profiles[0]?.nickname ?? '익명'}</Text>
-                      <Text style={d.cmtDate}>{timeAgo(c.created_at)}</Text>
-                    </View>
-                    <Text style={d.cmtContent}>{c.content}</Text>
-                  </View>
+              <View style={r.cmtSection}>
+                <Text style={r.cmtHeader}>댓글 {comments.length}</Text>
+                {comments.length === 0 && <Text style={r.cmtEmpty}>첫 댓글을 남겨봐요</Text>}
+                {comments.map(c => (
+                  <CommentItem key={c.id} name={c.profiles[0]?.nickname} date={timeAgo(c.created_at)} content={c.content} />
                 ))}
               </View>
             </ScrollView>
 
-            {/* 하단 바 */}
-            <View style={d.bottomBar}>
-              <TouchableOpacity style={d.bottomAction} onPress={handleLike} disabled={liked}>
-                <Text style={d.bottomActionText}>{liked ? '♥' : '♡'}</Text>
-                <Text style={d.bottomActionBold}>{likeCount}</Text>
-              </TouchableOpacity>
-              <View style={d.bottomAction}>
-                <Text style={d.bottomActionText}>💬</Text>
-                <Text style={d.bottomActionBold}>{comments.length}</Text>
-              </View>
-              <TouchableOpacity style={d.bottomReport}
-                onPress={isAdmin ? handleDelete : handleReport}>
-                <Text style={isAdmin ? d.bottomDeleteText : d.bottomReportText}>
-                  {isAdmin ? '삭제' : '⚑ 신고'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-
             {/* 댓글 입력바 */}
             <View style={d.inputBar}>
-              <TextInput
-                style={d.inputField} placeholder="댓글 입력..." placeholderTextColor="#8A8A8E"
+              <TextInput style={d.inputField} placeholder="댓글을 남겨주세요" placeholderTextColor="#8A84A8"
                 value={commentText} onChangeText={setCommentText}
-                maxLength={200} returnKeyType="send" onSubmitEditing={submitComment}
-              />
+                maxLength={200} returnKeyType="send" onSubmitEditing={submitComment} />
               <TouchableOpacity style={[d.inputSend, submitting && d.inputSendDisabled]}
                 onPress={submitComment} disabled={submitting}>
-                {submitting
-                  ? <ActivityIndicator size="small" color="#fff" />
-                  : <Text style={d.inputSendText}>등록</Text>}
+                {submitting ? <ActivityIndicator size="small" color="#fff" /> : <Text style={d.inputSendText}>등록</Text>}
               </TouchableOpacity>
             </View>
-
           </KeyboardAvoidingView>
         )}
-
       </SafeAreaView>
     </View>
   );

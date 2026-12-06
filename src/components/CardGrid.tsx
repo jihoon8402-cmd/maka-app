@@ -1,413 +1,169 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, Image, StyleSheet, ImageSourcePropType } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
-import { RootStackParamList } from '../navigation/types';
-import { PIX, FONT } from '../theme/arcade';
-import { PixIcon, ICONS, GRID_COIN } from './pixel/PixIcon';
+import { MainStackParamList } from '../navigation/types';
+import { MK, FONT, SHADOW } from '../theme/arcade';
+import { MASCOT } from '../theme/mascot';
+import Svg, { Path, Circle } from 'react-native-svg';
 
-type Nav = StackNavigationProp<RootStackParamList>;
+function BookIcon() {
+  return (
+    <Svg width={54} height={54} viewBox="0 0 24 24" fill="none" stroke="#1E6B45" strokeWidth={1.8} strokeLinejoin="round">
+      <Path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z" />
+    </Svg>
+  );
+}
 
-// ── 카드별 미니 정보 (더미, 나중에 실제 데이터로 교체) ──
-const CARD_INFO = {
-  manga:    '♥ 12,840',
-  gameTip:  '공략 328개',
-  worry:    '익명 2,841명',
-  fashion:  '오늘 +47장',
-  friends:  '듀오 대기 3',
-  hotplace: '핫 스팟 12곳',
-  tmi:      '새 TMI 89개',
-  book:     '리뷰 461건',
-  tip:      '꿀팁 203개',
-} as const;
+type Nav = StackNavigationProp<MainStackParamList>;
 
-// ── 스테이지 카드 ──
-
-interface StageCardProps {
-  bg: string;
-  icon: readonly string[];
-  iconScale?: number;
+// ── 콘텐츠 카드 ──
+interface CardProps {
+  no: string;
   title: string;
-  titleSize?: number;
+  sub: string;
+  bg: string;
+  img?: ImageSourcePropType;
+  icon?: React.ReactNode;     // 그림 대신 아이콘 (새 마스코트 그림 오기 전 임시)
+  imgH?: number;
   tag?: string;
-  info?: string;
-  no?: string;
-  onPress?: () => void;
-  disabled?: boolean;
+  tagInk?: string;
+  wide?: boolean;           // 와이드: 그림 왼쪽, 글자 오른쪽
+  flex?: number;
+  height: number;
+  onPress: () => void;
 }
 
-function StageCard({
-  bg, icon, iconScale = 4, title, titleSize = 14,
-  tag, info, no, onPress, disabled,
-}: StageCardProps) {
-  const Wrapper = onPress && !disabled ? TouchableOpacity : View;
-  const wrapperProps = onPress && !disabled
-    ? { activeOpacity: 0.85, onPress }
-    : {};
-
+function Card({ no, title, sub, bg, img, icon, imgH = 96, tag, tagInk = MK.pinkInk, wide, flex = 1, height, onPress }: CardProps) {
   return (
-    <Wrapper style={styles.cardOuter} {...(wrapperProps as any)}>
-      <View style={[styles.cardInner, { backgroundColor: bg }]}>
-        {/* 좌상단 번호 */}
-        {no && (
-          <View style={styles.cardNo}>
-            <Text style={styles.cardNoText}>{no}</Text>
+    <TouchableOpacity activeOpacity={0.85} onPress={onPress} accessibilityRole="button" accessibilityLabel={title}
+      style={[st.card, { backgroundColor: bg, flex, height }, wide && st.cardWide]}>
+      <View style={st.no}><Text style={st.noText}>{no}</Text></View>
+      {tag ? <View style={st.tag}><Text style={[st.tagText, { color: tagInk }]}>{tag}</Text></View> : null}
+      {wide ? (
+        <>
+          <View style={st.wideImgBox}>{icon ?? (img ? <Image source={img} style={{ height: imgH, width: imgH }} resizeMode="contain" /> : null)}</View>
+          <View style={st.wideText}>
+            <Text style={st.title} numberOfLines={1}>{title}</Text>
+            <Text style={st.sub} numberOfLines={1}>{sub}</Text>
           </View>
-        )}
-
-        {/* 우상단 태그 */}
-        {tag && (
-          <View style={styles.cardTag}>
-            <Text style={styles.cardTagText}>{tag}</Text>
+        </>
+      ) : (
+        <>
+          <View style={st.imgBox}>{icon ?? (img ? <Image source={img} style={{ height: imgH, width: '100%' }} resizeMode="contain" /> : null)}</View>
+          <View style={st.band}>
+            <Text style={st.title} numberOfLines={1}>{title}</Text>
+            <Text style={st.sub} numberOfLines={1}>{sub}</Text>
           </View>
-        )}
-
-        {/* 중앙 아이콘 */}
-        <View style={styles.cardIconWrap}>
-          <PixIcon grid={icon} s={iconScale} />
-        </View>
-
-        {/* 하단 밴드 */}
-        <View style={styles.cardBand}>
-          <Text style={[styles.cardTitle, { fontSize: titleSize }]} numberOfLines={1}>
-            {title}
-          </Text>
-          {info && (
-            <Text style={styles.cardInfo} numberOfLines={1}>{info}</Text>
-          )}
-        </View>
-
-        {/* SOON 오버레이 */}
-        {disabled && (
-          <View style={styles.soonOverlay}>
-            <View style={styles.soonBadge}>
-              <Text style={styles.soonText}>SOON</Text>
-            </View>
-          </View>
-        )}
-      </View>
-    </Wrapper>
+        </>
+      )}
+    </TouchableOpacity>
   );
 }
 
-// ── 광고 슬롯 ──
-
-function AdSlot({ wide }: { wide?: boolean }) {
+// ── 광고 · 마카 추천 슬롯 ──
+// 광고가 팔리기 전에는 마카 자체 홍보가 나와요. 실제 광고가 들어오면 label="광고"로 바꿔요.
+type PromoIcon = 'flame' | 'paw' | 'pen';
+function PromoGlyph({ kind, color }: { kind: PromoIcon; color: string }) {
+  const p = { fill: 'none', stroke: color, strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   return (
-    <View style={[styles.adOuter, wide && styles.adOuterWide]}>
-      <View style={styles.adInner}>
-        <View style={styles.adBadge}>
-          <Text style={styles.adBadgeText}>AD</Text>
-        </View>
-        <PixIcon grid={GRID_COIN} s={4} />
-        <View style={styles.adTextWrap}>
-          <Text style={styles.adLabel}>광고 배너 자리</Text>
-          <Text style={styles.adSub}>320 × 100 이상 · 이 자리에 광고가 들어와요</Text>
-        </View>
-      </View>
-    </View>
+    <Svg width={24} height={24} viewBox="0 0 24 24">
+      {kind === 'flame' && <Path {...p} d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 4 4 .5-3-.5-5 0-8z" />}
+      {kind === 'pen' && <Path {...p} d="M4 20l4-1L19 8l-3-3L5 16z" />}
+      {kind === 'paw' && (<>
+        <Circle {...p} cx={12} cy={15} r={4} />
+        <Circle {...p} cx={6} cy={10} r={1.8} /><Circle {...p} cx={18} cy={10} r={1.8} />
+        <Circle {...p} cx={9.5} cy={6} r={1.8} /><Circle {...p} cx={14.5} cy={6} r={1.8} />
+      </>)}
+    </Svg>
   );
 }
 
-// ── 메인 그리드 ──
+function PromoSlot({ label, title, sub, dot, icon, ink, flex = 1, height, onPress }: {
+  label: string; title: string; sub: string; dot: string; icon: PromoIcon; ink: string; flex?: number; height: number; onPress: () => void;
+}) {
+  return (
+    <TouchableOpacity activeOpacity={0.85} onPress={onPress} style={[st.promo, { flex, height }]} accessibilityRole="button" accessibilityLabel={title}>
+      <View style={[st.promoDot, { backgroundColor: dot }]}><PromoGlyph kind={icon} color={ink} /></View>
+      <View style={{ flex: 1 }}>
+        <Text style={st.promoTitle} numberOfLines={2}>{title}</Text>
+        <Text style={st.sub} numberOfLines={1}>{sub}</Text>
+      </View>
+      <Text style={st.promoLabel}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
 
 export default function CardGrid() {
   const navigation = useNavigation<Nav>();
-  const t = PIX.tones;
+  const soon = (title: string) => navigation.navigate('ComingSoon', { title });
 
   return (
-    <View style={styles.grid}>
-
-      {/* Row 1: 4컷만화(2/3) + 게임팁(1/3) */}
-      <View style={styles.shelf}>
-        <View style={{ flex: 2 }}>
-          <StageCard
-            bg={t[0]} icon={ICONS.comic} iconScale={5}
-            title="4컷 만화" titleSize={16} tag="번쩍!" no="01"
-            info={CARD_INFO.manga}
-            onPress={() => navigation.navigate('MangaList')}
-          />
-        </View>
-        <View style={{ flex: 1 }}>
-          <StageCard
-            bg={t[1]} icon={ICONS.controller} iconScale={4}
-            title="게임 팁" titleSize={13} tag="꿀팁!" no="02"
-            info={CARD_INFO.gameTip}
-            onPress={() => navigation.navigate('GameTips')}
-          />
-        </View>
+    <View style={st.grid}>
+      {/* 1줄: 4컷 만화(2/3) + 게임 소식(1/3) */}
+      <View style={st.row}>
+        <Card no="01" title="4컷 만화" sub="새 에피소드 보러 가기" bg={MK.yellow} img={MASCOT.comic} imgH={112}
+          tag="번쩍!" flex={2} height={180} onPress={() => navigation.navigate('MangaList')} />
+        <Card no="02" title="게임 소식" sub="패치 · 이벤트 · 팁" bg={MK.blue} img={MASCOT.game} imgH={112}
+          flex={1} height={180} onPress={() => navigation.navigate('GameTips')} />
       </View>
 
-      {/* Row 2: 고민 (와이드) */}
-      <View style={styles.shelf}>
-        <View style={{ flex: 1 }}>
-          <StageCard
-            bg={t[2]} icon={ICONS.chat} iconScale={5}
-            title="고민 털어놓기" titleSize={16} tag="익명!" no="03"
-            info={CARD_INFO.worry}
-            onPress={() => navigation.navigate('Worry')}
-          />
-        </View>
+      {/* 2줄: 밸런스 게임 · 토론 (와이드) */}
+      <Card no="03" title="밸런스 게임 · 토론" sub="오늘의 질문에 한 표!" bg={MK.rose} img={MASCOT.balance} imgH={98}
+        tag="투표!" wide height={112} onPress={() => soon('밸런스 게임 · 토론')} />
+
+      {/* 추천 1 (와이드) */}
+      <PromoSlot label="마카 추천" title="지금 인기 있는 글 모아보기" sub="공감 많이 받은 글을 한 번에" dot={MK.mint} icon="flame" ink="#1E6B45"
+        height={84} onPress={() => navigation.navigate('MainTabs', { screen: 'PopularTab' } as any)} />
+
+      {/* 3줄: 퀴즈(1/2) + 오늘의 한 줄(1/2) */}
+      <View style={st.row}>
+        <Card no="04" title="퀴즈" sub="풀고 포인트 받기" bg={MK.mint} img={MASCOT.quiz} imgH={94}
+          tag="+P" tagInk="#1E6B45" height={164} onPress={() => soon('퀴즈')} />
+        <Card no="05" title="오늘의 한 줄" sub="영어 · 한자 · 발음 듣기" bg={MK.lilac} img={MASCOT.line} imgH={94}
+          height={164} onPress={() => soon('오늘의 한 줄')} />
       </View>
 
-      {/* 광고 1 */}
-      <AdSlot wide />
-
-      {/* Row 3: 패션(1/2) + 게임친구(1/2) */}
-      <View style={styles.shelf}>
-        <View style={{ flex: 1.3 }}>
-          <StageCard
-            bg={t[3]} icon={ICONS.shirt} iconScale={5}
-            title="오늘 뭐 입었어?" titleSize={14} tag="핫해!" no="04"
-            info={CARD_INFO.fashion}
-            onPress={() => navigation.navigate('Fashion')}
-          />
-        </View>
-        <View style={{ flex: 1 }}>
-          <StageCard
-            bg={t[4]} icon={ICONS.friends} iconScale={5}
-            title="게임 친구 구하기" titleSize={13} no="05"
-            info={CARD_INFO.friends}
-            onPress={() => navigation.navigate('Roblox')}
-          />
-        </View>
+      {/* 4줄: 상식·꿀팁(2/5) + 자유 이야기(3/5) */}
+      <View style={st.row}>
+        <Card no="06" title="상식 · 꿀팁" sub="역사 · 넌센스" bg={MK.peach} img={MASCOT.tip} imgH={98}
+          flex={2} height={164} onPress={() => navigation.navigate('HoneyTip')} />
+        <Card no="07" title="자유 이야기" sub="고민 · TMI 아무거나" bg={MK.sky} img={MASCOT.talk} imgH={98}
+          tag="익명!" tagInk="#2F4F99" flex={3} height={164} onPress={() => navigation.navigate('Worry')} />
       </View>
 
-      {/* Row 4: 가볼까(2/5) + TMI(3/5) */}
-      <View style={styles.shelf}>
-        <View style={{ flex: 2 }}>
-          <StageCard
-            bg={t[2]} icon={ICONS.pin} iconScale={4}
-            title="가볼까?" titleSize={14} tag="고고!" no="06"
-            info={CARD_INFO.hotplace}
-            onPress={() => navigation.navigate('Hotplace')}
-          />
-        </View>
-        <View style={{ flex: 3 }}>
-          <StageCard
-            bg={t[0]} icon={ICONS.tmi} iconScale={4}
-            title="오늘의 TMI" titleSize={14} no="07"
-            info={CARD_INFO.tmi}
-            onPress={() => navigation.navigate('TMI')}
-          />
-        </View>
+      {/* 추천 2 + 3 (정사각 2개) */}
+      <View style={st.row}>
+        <PromoSlot label="마카 추천" title="내 캐릭터 고르기" sub="동물 친구 6마리 중에서" dot={MK.yellow} icon="paw" ink="#6B4A00"
+          height={110} onPress={() => navigation.navigate('MainTabs', { screen: 'MyTab' } as any)} />
+        <PromoSlot label="마카 추천" title="이야기 쓰고 포인트 받기" sub="익명으로 써도 돼요" dot={MK.rose} icon="pen" ink="#9A2A4A"
+          height={110} onPress={() => navigation.navigate('WorryWrite')} />
       </View>
 
-      {/* 광고 2+3 */}
-      <View style={styles.shelf}>
-        <View style={{ flex: 1 }}><AdSlot /></View>
-        <View style={{ flex: 1 }}><AdSlot /></View>
-      </View>
-
-      {/* Row 5: 독후감(3/5) + 꿀팁(2/5) */}
-      <View style={styles.shelf}>
-        <View style={{ flex: 3 }}>
-          <StageCard
-            bg={t[1]} icon={ICONS.book} iconScale={5}
-            title="독후감 & 책" titleSize={14} no="08"
-            info={CARD_INFO.book}
-            onPress={() => navigation.navigate('BookReview')}
-          />
-        </View>
-        <View style={{ flex: 2 }}>
-          <StageCard
-            bg={t[3]} icon={ICONS.bulb} iconScale={4}
-            title="흔한 꿀팁" titleSize={13} tag="꿀팁!" no="09"
-            info={CARD_INFO.tip}
-            onPress={() => navigation.navigate('HoneyTip')}
-          />
-        </View>
-      </View>
-
+      {/* 5줄: 독후감 (와이드) */}
+      <Card no="08" title="독후감" sub="읽은 책 이야기 나누기" bg={MK.mint} icon={<BookIcon />}
+        wide height={100} onPress={() => navigation.navigate('BookReview')} />
     </View>
   );
 }
 
-// ── 스타일 ──
-
-const SHADOW = Platform.select({
-  ios: { shadowColor: PIX.ink, shadowOffset: { width: 5, height: 5 }, shadowOpacity: 1, shadowRadius: 0 },
-  android: { elevation: 6 },
-});
-
-const styles = StyleSheet.create({
-  grid: {
-    gap: 26,
-  },
-  shelf: {
-    flexDirection: 'row',
-    gap: 9,
-    minHeight: 160,
-  },
-
-  /* ── 스테이지 카드 ── */
-  cardOuter: {
-    flex: 1,
-    borderWidth: 3,
-    borderColor: PIX.ink,
-    borderRadius: 0,
-    ...SHADOW,
-  },
-  cardInner: {
-    flex: 1,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-
-  // 좌상단 번호
-  cardNo: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    backgroundColor: PIX.ink,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    zIndex: 3,
-  },
-  cardNoText: {
-    fontFamily: FONT.pixEN,
-    fontSize: 9,
-    color: PIX.cloud,
-  },
-
-  // 우상단 태그
-  cardTag: {
-    position: 'absolute',
-    top: 6,
-    right: 6,
-    backgroundColor: PIX.coin,
-    borderWidth: 2,
-    borderColor: PIX.ink,
-    borderRadius: 0,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    zIndex: 3,
-    ...Platform.select({
-      ios: { shadowColor: PIX.ink, shadowOffset: { width: 2, height: 2 }, shadowOpacity: 1, shadowRadius: 0 },
-      android: { elevation: 3 },
-    }),
-  },
-  cardTagText: {
-    fontFamily: FONT.pixKR,
-    fontSize: 11,
-    color: PIX.ink,
-  },
-
-  // 중앙 아이콘
-  cardIconWrap: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingTop: 20,
-    paddingBottom: 50,
-  },
-
-  // 하단 밴드
-  cardBand: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: PIX.band,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    gap: 2,
-  },
-  cardTitle: {
-    fontFamily: FONT.pixKR,
-    color: PIX.cloud,
-    ...Platform.select({
-      ios: { textShadowColor: 'rgba(0,0,0,0.55)', textShadowOffset: { width: 2, height: 2 }, textShadowRadius: 0 },
-      android: { textShadowColor: 'rgba(0,0,0,0.55)', textShadowOffset: { width: 2, height: 2 }, textShadowRadius: 1 },
-    }),
-  },
-  cardInfo: {
-    fontFamily: FONT.pixKR,
-    fontSize: 11,
-    color: 'rgba(255,255,255,0.7)',
-  },
-
-  // SOON 오버레이
-  soonOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(20,36,59,0.35)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 5,
-  },
-  soonBadge: {
-    backgroundColor: PIX.coin,
-    borderWidth: 3,
-    borderColor: PIX.ink,
-    borderRadius: 0,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    ...Platform.select({
-      ios: { shadowColor: PIX.ink, shadowOffset: { width: 3, height: 3 }, shadowOpacity: 1, shadowRadius: 0 },
-      android: { elevation: 5 },
-    }),
-  },
-  soonText: {
-    fontFamily: FONT.pixEN,
-    fontSize: 14,
-    color: PIX.ink,
-    letterSpacing: 2,
-  },
-
-  /* ── 광고 (HTML 디자인 기반 — 흰 배경 · 코인 아이콘 · h=96) ── */
-  adOuter: {
-    flex: 1,
-    height: 96,
-    borderWidth: 3,
-    borderColor: PIX.ink,
-    borderRadius: 0,
-    ...Platform.select({
-      ios: { shadowColor: PIX.ink, shadowOffset: { width: 4, height: 4 }, shadowOpacity: 1, shadowRadius: 0 },
-      android: { elevation: 4 },
-    }),
-  },
-  adOuterWide: {
-    height: 96,
-  },
-  adInner: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-    paddingHorizontal: 10,
-  },
-  adBadge: {
-    position: 'absolute',
-    top: 5,
-    left: 6,
-    backgroundColor: PIX.coin,
-    borderWidth: 2,
-    borderColor: PIX.ink,
-    borderRadius: 0,
-    paddingHorizontal: 5,
-    paddingVertical: 0,
-    zIndex: 2,
-  },
-  adBadgeText: {
-    fontFamily: FONT.pixEN,
-    fontSize: 9,
-    color: PIX.ink,
-  },
-  adTextWrap: {
-    flex: 1,
-  },
-  adLabel: {
-    fontFamily: FONT.pixKR,
-    fontSize: 12,
-    color: PIX.ink,
-  },
-  adSub: {
-    fontFamily: FONT.pixKR,
-    fontSize: 9.5,
-    color: PIX.ink,
-    opacity: 0.6,
-    marginTop: 2,
-  },
+const st = StyleSheet.create({
+  grid: { gap: 12 },
+  row: { flexDirection: 'row', gap: 12 },
+  card: { borderRadius: MK.radius, overflow: 'hidden', ...SHADOW },
+  cardWide: { flexDirection: 'row' },
+  no: { position: 'absolute', top: 10, left: 10, zIndex: 2, backgroundColor: '#fff', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
+  noText: { fontFamily: 'Fredoka', fontSize: 12, color: MK.primary },
+  tag: { position: 'absolute', top: 10, right: 10, zIndex: 2, backgroundColor: '#fff', paddingHorizontal: 10, paddingVertical: 3, borderTopLeftRadius: 12, borderTopRightRadius: 12, borderBottomRightRadius: 12, borderBottomLeftRadius: 3 },
+  tagText: { fontFamily: FONT.kr, fontSize: 13 },
+  imgBox: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingTop: 16 },
+  band: { backgroundColor: 'rgba(255,255,255,0.9)', paddingHorizontal: 12, paddingVertical: 9 },
+  wideImgBox: { width: 116, alignItems: 'center', justifyContent: 'center', paddingTop: 10 },
+  wideText: { flex: 1, justifyContent: 'flex-end', paddingRight: 14, paddingBottom: 14, paddingLeft: 4 },
+  title: { fontFamily: FONT.kr, fontSize: 17, color: MK.ink },
+  sub: { fontSize: 12, color: MK.sub, marginTop: 1 },
+  promo: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, borderRadius: MK.radius, backgroundColor: '#fff', borderWidth: 1.5, borderColor: '#E4DFF5' },
+  promoDot: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  promoTitle: { fontFamily: FONT.kr, fontSize: 15, color: MK.ink },
+  promoLabel: { position: 'absolute', top: 8, right: 10, fontSize: 10, fontWeight: '700', color: MK.sub },
 });

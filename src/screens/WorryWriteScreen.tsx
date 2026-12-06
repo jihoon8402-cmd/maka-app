@@ -9,12 +9,14 @@ import { useNavigation } from '@react-navigation/native';
 import { supabase } from '../services/supabase';
 import AnimatedBackground from '../components/AnimatedBackground';
 import { checkContent } from '../utils/contentFilter';
+import { writeStyles } from '../styles/writeScreen';
 
-const CATEGORIES = ['학교생활', '친구관계', '가족', '공부', '기타'] as const;
+const CATEGORIES = ['아무말', '학교생활', '친구관계', '가족', '공부', '기타'] as const;
 
+// 선택된 칩 색 (흰 글씨가 잘 보이는 진한 파스텔)
 const CATEGORY_COLOR: Record<string, string> = {
-  '학교생활': '#3b82f6', '친구관계': '#00c853',
-  '가족': '#ff9800',     '공부': '#9c27b0', '기타': '#9e9e9e',
+  '아무말': '#C48A00', '학교생활': '#3E6FD8', '친구관계': '#2E8B5B',
+  '가족': '#C9692C',   '공부': '#6B54C9',     '기타': '#7A7491',
 };
 
 export default function WorryWriteScreen() {
@@ -55,7 +57,7 @@ export default function WorryWriteScreen() {
 
   return (
     <View style={styles.root}>
-      <AnimatedBackground bgColor="#f0e6ff" textColor="#c084fc" />
+      <AnimatedBackground />
 
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
 
@@ -64,7 +66,7 @@ export default function WorryWriteScreen() {
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.cancelBtn}>
             <Text style={styles.cancelText}>취소</Text>
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>고민 올리기 💜</Text>
+          <Text style={styles.headerTitle}>자유 이야기 쓰기</Text>
           <TouchableOpacity
             style={[styles.submitBtn, loading && styles.submitBtnDisabled]}
             onPress={handleSubmit}
@@ -102,7 +104,7 @@ export default function WorryWriteScreen() {
                   onPress={() => setIsAnon(true)}
                 >
                   <Text style={[styles.toggleText, isAnon && styles.toggleTextActive]}>
-                    🙈 익명
+                    익명으로 쓰기
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -110,7 +112,7 @@ export default function WorryWriteScreen() {
                   onPress={() => setIsAnon(false)}
                 >
                   <Text style={[styles.toggleText, !isAnon && styles.toggleTextActive]}>
-                    😊 닉네임
+                    닉네임으로 쓰기
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -143,8 +145,8 @@ export default function WorryWriteScreen() {
               <Text style={styles.label}>제목 <Text style={styles.required}>*</Text></Text>
               <TextInput
                 style={styles.input}
-                placeholder="고민 제목을 한 줄로 써주세요"
-                placeholderTextColor="#c084fc"
+                placeholder="제목을 한 줄로 써주세요"
+                placeholderTextColor="#8A84A8"
                 value={title}
                 onChangeText={t => { setTitle(t); setError(''); }}
                 returnKeyType="next"
@@ -158,8 +160,8 @@ export default function WorryWriteScreen() {
               <Text style={styles.label}>내용 <Text style={styles.required}>*</Text></Text>
               <TextInput
                 style={styles.textarea}
-                placeholder="고민을 자유롭게 털어놓아요. 다들 들어줄게요 💜"
-                placeholderTextColor="#c084fc"
+                placeholder="고민, TMI, 오늘 있었던 일… 아무거나 편하게 써요"
+                placeholderTextColor="#8A84A8"
                 value={content}
                 onChangeText={t => { setContent(t); setError(''); }}
                 multiline
@@ -177,75 +179,4 @@ export default function WorryWriteScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#f0e6ff' },
-  safe: { flex: 1, backgroundColor: 'transparent' },
-  kav: { flex: 1 },
-
-  header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    backgroundColor: 'rgba(255,255,255,0.75)',
-    borderBottomWidth: 1.5, borderBottomColor: 'rgba(156,39,176,0.15)',
-    paddingHorizontal: 14, paddingVertical: 10,
-  },
-  cancelBtn: { width: 52 },
-  cancelText: { fontSize: 14, fontWeight: '700', color: '#aaa' },
-  headerTitle: { fontSize: 17, fontWeight: '900', color: '#1a001a' },
-  submitBtn: {
-    backgroundColor: '#9c27b0', paddingHorizontal: 16, paddingVertical: 6,
-    borderRadius: 8, borderWidth: 2, borderColor: '#fff',
-    minWidth: 52, alignItems: 'center',
-    shadowColor: '#9c27b0', shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3, shadowRadius: 4, elevation: 3,
-  },
-  submitBtnDisabled: { opacity: 0.6 },
-  submitText: { fontSize: 14, fontWeight: '900', color: '#fff' },
-
-  scroll: { padding: 18, gap: 20 },
-
-  errorBox: {
-    backgroundColor: 'rgba(255,45,85,0.08)', borderRadius: 8,
-    borderWidth: 1.5, borderColor: '#ff2d55', padding: 12,
-  },
-  errorText: { fontSize: 13, fontWeight: '700', color: '#ff2d55' },
-
-  field: { gap: 8 },
-  label: { fontSize: 13, fontWeight: '800', color: '#4a004a' },
-  required: { color: '#ff2d55' },
-  optional: { fontSize: 12, fontWeight: '600', color: '#c084fc' },
-
-  /* 익명 토글 */
-  toggleRow: { flexDirection: 'row', gap: 10 },
-  toggleBtn: {
-    flex: 1, paddingVertical: 10, borderRadius: 10,
-    borderWidth: 1.5, borderColor: 'rgba(156,39,176,0.3)',
-    alignItems: 'center',
-  },
-  toggleBtnActive: { backgroundColor: '#9c27b0', borderColor: '#9c27b0' },
-  toggleText: { fontSize: 13, fontWeight: '700', color: '#9c27b0' },
-  toggleTextActive: { color: '#fff' },
-
-  /* 카테고리 칩 */
-  catRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  catChip: {
-    paddingHorizontal: 14, paddingVertical: 7, borderRadius: 16,
-    borderWidth: 1.5, borderColor: 'rgba(156,39,176,0.3)',
-    backgroundColor: 'transparent',
-  },
-  catChipText: { fontSize: 12, fontWeight: '700', color: '#9c27b0' },
-  catChipTextActive: { color: '#fff' },
-
-  /* 입력 */
-  input: {
-    height: 48, backgroundColor: 'rgba(255,255,255,0.9)',
-    borderRadius: 10, borderWidth: 2, borderColor: 'rgba(156,39,176,0.25)',
-    paddingHorizontal: 14, fontSize: 14, fontWeight: '600', color: '#1a001a',
-  },
-  textarea: {
-    minHeight: 160, backgroundColor: 'rgba(255,255,255,0.9)',
-    borderRadius: 10, borderWidth: 2, borderColor: 'rgba(156,39,176,0.25)',
-    paddingHorizontal: 14, paddingVertical: 12,
-    fontSize: 14, fontWeight: '500', color: '#1a001a', lineHeight: 22,
-  },
-  counter: { fontSize: 11, fontWeight: '600', color: '#c084fc', textAlign: 'right' },
-});
+const styles = writeStyles;

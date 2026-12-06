@@ -2,16 +2,18 @@ import React, { useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
   StyleSheet, KeyboardAvoidingView, Platform,
-  ActivityIndicator, ScrollView,
+  ActivityIndicator, ScrollView, Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
-import AnimatedBackground from '../../components/AnimatedBackground';
-import { PixBox } from '../../components/pixel';
+import { LinearGradient } from 'expo-linear-gradient';
+import { StatusBar } from 'expo-status-bar';
+import Svg, { Path, Rect, Circle } from 'react-native-svg';
 import { supabase } from '../../services/supabase';
 import { AuthStackParamList } from '../../navigation/types';
-import { PIX, FONT } from '../../theme/arcade';
+import { MK, FONT, SHADOW } from '../../theme/arcade';
+import { MASCOT } from '../../theme/mascot';
 
 type Nav = StackNavigationProp<AuthStackParamList, 'Login'>;
 
@@ -28,6 +30,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [showPw, setShowPw] = useState(false);
 
   async function handleLogin() {
     if (!email.trim() || !password) {
@@ -46,191 +49,97 @@ export default function LoginScreen() {
 
   return (
     <View style={s.root}>
-      <AnimatedBackground bgColor="transparent" />
-      <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={s.kav}
-        >
-          <ScrollView
-            contentContainerStyle={s.scroll}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            {/* ── 로고 ── */}
-            <View style={s.logoWrap}>
-              <Text style={s.logoText}>MAKA</Text>
-              <Text style={s.logoSub}>마카에 오신 걸 환영해요!</Text>
+      <StatusBar style="dark" />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false} bounces={false}>
+
+          {/* ── 위: 마스코트 그림 (화면 끝까지) ── */}
+          <View style={s.hero}>
+            {/* 그림을 오른쪽에 맞춰서 아이들이 잘리지 않게 */}
+            <Image source={MASCOT.bannerToday} style={s.heroImg} resizeMode="cover" />
+            <LinearGradient colors={['rgba(255,255,255,0)', '#FFFFFF']} style={s.fade} />
+            <SafeAreaView edges={['top']} style={s.logoBar}>
+              <Text style={s.logo}>MAKA</Text>
+            </SafeAreaView>
+          </View>
+
+          {/* ── 아래: 로그인 시트 ── */}
+          <SafeAreaView edges={['bottom']} style={s.sheet}>
+            <Text style={s.title}>다시 만나서 반가워!</Text>
+            <Text style={s.desc}>로그인하고 오늘의 마카 소식을 확인해 봐</Text>
+
+            {!!error && <View style={s.errorBox}><Text style={s.errorText}>{error}</Text></View>}
+
+            <Text style={s.label}>이메일</Text>
+            <View style={s.field}>
+              <TextInput style={s.input} placeholder="example@email.com" placeholderTextColor="#A9A4C2"
+                value={email} onChangeText={t => { setEmail(t); setError(''); }}
+                autoCapitalize="none" keyboardType="email-address" returnKeyType="next" />
             </View>
 
-            {/* ── 로그인 카드 ── */}
-            <PixBox deep bg="rgba(255,255,255,0.92)" style={s.card}>
-              <Text style={s.cardTitle}>로그인</Text>
-
-              {!!error && (
-                <View style={s.errorBox}>
-                  <Text style={s.errorText}>{error}</Text>
-                </View>
-              )}
-
-              <View style={s.inputWrap}>
-                <TextInput
-                  style={s.input}
-                  placeholder="이메일"
-                  placeholderTextColor="#999"
-                  value={email}
-                  onChangeText={t => { setEmail(t); setError(''); }}
-                  autoCapitalize="none"
-                  keyboardType="email-address"
-                  returnKeyType="next"
-                />
-              </View>
-              <View style={s.inputWrap}>
-                <TextInput
-                  style={s.input}
-                  placeholder="비밀번호"
-                  placeholderTextColor="#999"
-                  value={password}
-                  onChangeText={t => { setPassword(t); setError(''); }}
-                  secureTextEntry
-                  returnKeyType="done"
-                  onSubmitEditing={handleLogin}
-                />
-              </View>
-
-              {/* 로그인 버튼 */}
-              <TouchableOpacity
-                style={[s.btn, loading && s.btnDisabled]}
-                onPress={handleLogin}
-                disabled={loading}
-                activeOpacity={0.85}
-              >
-                {loading
-                  ? <ActivityIndicator color="#fff" />
-                  : <Text style={s.btnText}>로그인</Text>
-                }
+            <Text style={s.label}>비밀번호</Text>
+            <View style={s.field}>
+              <TextInput style={s.input} placeholder="비밀번호 입력" placeholderTextColor="#A9A4C2"
+                value={password} onChangeText={t => { setPassword(t); setError(''); }}
+                secureTextEntry={!showPw} returnKeyType="done" onSubmitEditing={handleLogin} />
+              <TouchableOpacity onPress={() => setShowPw(v => !v)} style={s.eye}
+                accessibilityLabel={showPw ? '비밀번호 숨기기' : '비밀번호 보기'}>
+                <Svg width={20} height={20} viewBox="0 0 24 24">
+                  <Path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z" fill="none" stroke={showPw ? MK.primary : '#A9A4C2'} strokeWidth={2} />
+                  <Circle cx={12} cy={12} r={2.6} fill="none" stroke={showPw ? MK.primary : '#A9A4C2'} strokeWidth={2} />
+                </Svg>
               </TouchableOpacity>
+            </View>
 
-              <View style={s.divider} />
+            <TouchableOpacity style={[s.btn, loading && { opacity: 0.6 }]} onPress={handleLogin} disabled={loading} activeOpacity={0.85}>
+              {loading ? <ActivityIndicator color="#fff" /> : <Text style={s.btnText}>로그인</Text>}
+            </TouchableOpacity>
 
-              <TouchableOpacity onPress={() => navigation.navigate('SignUp')}>
-                <Text style={s.linkText}>
-                  계정이 없으신가요?{'  '}
-                  <Text style={s.linkBold}>회원가입</Text>
-                </Text>
+            <View style={s.joinRow}>
+              <Text style={s.joinText}>처음이야?</Text>
+              <TouchableOpacity onPress={() => navigation.navigate('SignUp')} hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}>
+                <Text style={s.joinLink}>회원가입</Text>
               </TouchableOpacity>
-            </PixBox>
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
+            </View>
+
+            <Text style={s.foot}>만 14세 이상만 가입할 수 있어요</Text>
+          </SafeAreaView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: PIX.skyBot },
-  safe: { flex: 1, backgroundColor: 'transparent' },
-  kav: { flex: 1 },
-  scroll: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingHorizontal: 24,
-    paddingVertical: 40,
+  root: { flex: 1, backgroundColor: '#FFFFFF' },
+
+  hero: { height: 340, backgroundColor: '#BFE3FF' },
+  heroImg: { position: 'absolute', top: 0, right: 0, height: 340, width: 340 * (1080 / 527) },
+  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 120 },
+  logoBar: { paddingHorizontal: 24, paddingTop: 8 },
+  logo: {
+    fontFamily: FONT.en, fontSize: 30, letterSpacing: 3, color: '#FFFFFF',
+    textShadowColor: 'rgba(40,30,90,0.25)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 6,
   },
 
-  /* 로고 */
-  logoWrap: { alignItems: 'center', marginBottom: 28 },
-  logoText: {
-    fontFamily: FONT.pixEN,
-    fontSize: 56,
-    color: PIX.ink,
-    letterSpacing: 6,
-    textShadowColor: 'rgba(0,0,0,0.18)',
-    textShadowOffset: { width: 3, height: 3 },
-    textShadowRadius: 0,
-  },
-  logoSub: {
-    fontFamily: FONT.pixKR,
-    fontSize: 14,
-    color: PIX.ink,
-    marginTop: 6,
-    opacity: 0.7,
-  },
+  sheet: { flex: 1, marginTop: -28, paddingHorizontal: 26, paddingTop: 4, backgroundColor: '#FFFFFF' },
+  title: { fontFamily: FONT.kr, fontSize: 27, color: MK.ink },
+  desc: { fontSize: 14.5, color: MK.sub, marginTop: 6, marginBottom: 22 },
 
-  /* 카드 */
-  card: { padding: 22, gap: 14 },
-  cardTitle: {
-    fontFamily: FONT.pixKR,
-    fontSize: 18,
-    color: PIX.ink,
-    marginBottom: 2,
-  },
+  errorBox: { backgroundColor: '#FFF0F2', borderRadius: 12, padding: 12, marginBottom: 14 },
+  errorText: { fontSize: 13.5, fontWeight: '600', color: MK.danger, lineHeight: 19 },
 
-  /* 에러 */
-  errorBox: {
-    backgroundColor: 'rgba(229,83,60,0.1)',
-    borderWidth: 2,
-    borderColor: PIX.accent,
-    padding: 10,
-  },
-  errorText: {
-    fontFamily: FONT.pixKR,
-    fontSize: 13,
-    color: PIX.accent,
-    lineHeight: 19,
-  },
+  label: { fontSize: 13, fontWeight: '700', color: MK.sub, marginBottom: 6, marginLeft: 2 },
+  field: { flexDirection: 'row', alignItems: 'center', height: 52, borderRadius: 14, backgroundColor: '#F4F2FA', paddingLeft: 16, paddingRight: 4, marginBottom: 14 },
+  input: { flex: 1, height: '100%', fontSize: 16, color: MK.ink },
+  eye: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 
-  /* 입력 필드 */
-  inputWrap: {
-    borderWidth: 3,
-    borderColor: PIX.ink,
-    backgroundColor: '#fff',
-  },
-  input: {
-    height: 46,
-    paddingHorizontal: 14,
-    fontFamily: FONT.pixKR,
-    fontSize: 14,
-    color: PIX.ink,
-  },
+  btn: { height: 54, borderRadius: 14, backgroundColor: MK.primary, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
+  btnText: { fontSize: 17, fontWeight: '800', color: '#FFFFFF' },
 
-  /* 버튼 */
-  btn: {
-    height: 50,
-    backgroundColor: PIX.accent,
-    borderWidth: 3,
-    borderColor: PIX.ink,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 4,
-    ...Platform.select({
-      ios: { shadowColor: PIX.ink, shadowOffset: { width: 4, height: 4 }, shadowOpacity: 1, shadowRadius: 0 },
-      android: { elevation: 6 },
-    }),
-  },
-  btnDisabled: { opacity: 0.6 },
-  btnText: {
-    fontFamily: FONT.pixKR,
-    fontSize: 16,
-    color: '#fff',
-    letterSpacing: 2,
-  },
-
-  /* 하단 */
-  divider: {
-    height: 2,
-    backgroundColor: 'rgba(20,36,59,0.1)',
-    marginVertical: 2,
-  },
-  linkText: {
-    textAlign: 'center',
-    fontFamily: FONT.pixKR,
-    fontSize: 13,
-    color: PIX.ink,
-    opacity: 0.7,
-  },
-  linkBold: {
-    color: PIX.accent,
-    opacity: 1,
-  },
+  joinRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: 20 },
+  joinText: { fontSize: 14, color: MK.sub },
+  joinLink: { fontSize: 14, fontWeight: '800', color: MK.primary, textDecorationLine: 'underline' },
+  foot: { textAlign: 'center', fontSize: 12, color: '#A9A4C2', marginTop: 'auto', paddingTop: 24, paddingBottom: 12 },
 });

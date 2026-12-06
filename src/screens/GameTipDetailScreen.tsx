@@ -8,6 +8,9 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
+import { RichText } from '../utils/richText';
+import { ReadHeader, Chip, AuthorRow, ReactionRow, readStyles as r } from '../components/Read';
+import { BOARD_SIG, CAT_COLORS } from '../styles/listScreen';
 import { showReportDialog } from '../utils/report';
 import { detailStyles as d } from '../styles/detailScreen';
 
@@ -88,63 +91,27 @@ export default function GameTipDetailScreen() {
   }
 
   return (
-    <View style={d.root}>
-      <SafeAreaView style={d.safe} edges={['top', 'bottom']}>
+    <View style={r.root}>
+      <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
+        <ReadHeader board="게임 소식 · 팁" color={BOARD_SIG.game} onBack={() => navigation.goBack()} />
 
-        <View style={d.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={d.backBox}>
-            <Text style={d.backIcon}>◀</Text>
-          </TouchableOpacity>
-          <Text style={d.headerTitle}>글 읽기</Text>
-        </View>
-
-        {loading && <View style={d.center}><ActivityIndicator size="large" color="#171717" /></View>}
+        {loading && <View style={d.center}><ActivityIndicator size="large" color="#4B3F8C" /></View>}
         {!loading && error && <View style={d.center}><Text style={d.errorText}>{error}</Text></View>}
 
         {!loading && tip && (
-          <>
-            <ScrollView style={d.scroll} contentContainerStyle={d.scrollContent}
-              showsVerticalScrollIndicator={false}>
-
-              {tip.is_official && (
-                <View style={{ alignSelf: 'flex-start', backgroundColor: '#FFD54F', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 4, borderWidth: 1.5, borderColor: '#E6BE00', marginBottom: 8 }}>
-                  <Text style={{ fontSize: 11, fontWeight: '900', color: '#5C4A00' }}>공식 공략</Text>
-                </View>
-              )}
-              <Text style={d.title}>{tip.title}</Text>
-              <View style={d.metaRow}>
-                <Text style={d.metaText}>{tip.is_official ? '마카 운영팀' : (tip.profiles[0]?.nickname ?? '익명')}</Text>
-                <Text style={d.metaDot}>·</Text>
-                <Text style={d.metaText}>{formatDate(tip.created_at)}</Text>
-                <Text style={d.metaDot}>·</Text>
-                <Text style={d.metaText}>👁 {tip.views}</Text>
-              </View>
-
-              <View style={d.divider} />
-
-              <Text style={d.body}>{tip.content}</Text>
-
-              {tip.image_url && (
-                <Image source={{ uri: tip.image_url }} style={d.image} resizeMode="cover" />
-              )}
-            </ScrollView>
-
-            {/* 하단 바 */}
-            <View style={d.bottomBar}>
-              <TouchableOpacity style={d.bottomAction} onPress={handleLike} disabled={liked}>
-                <Text style={d.bottomActionText}>{liked ? '♥' : '♡'}</Text>
-                <Text style={d.bottomActionBold}>{likeCount}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={d.bottomReport}
-                onPress={isAdmin ? handleDelete : handleReport}>
-                <Text style={isAdmin ? d.bottomDeleteText : d.bottomReportText}>
-                  {isAdmin ? '삭제' : '⚑ 신고'}
-                </Text>
-              </TouchableOpacity>
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={r.content} showsVerticalScrollIndicator={false}>
+            <View style={{ flexDirection: 'row', gap: 6 }}>
+              {tip.is_official && <Chip label="공식" color="#FFE08A" ink="#6B4A00" />}
+              {!!tip.game_name && <Chip label={tip.game_name} color={CAT_COLORS.game[tip.game_name] ?? BOARD_SIG.game} />}
             </View>
-          </>
+            <Text style={r.title}>{tip.title}</Text>
+            <AuthorRow name={tip.profiles[0]?.nickname} official={tip.is_official} date={formatDate(tip.created_at)} views={tip.views} />
+            <RichText style={r.body} text={tip.content} />
+            {tip.image_url && <Image source={{ uri: tip.image_url }} style={r.image} resizeMode="cover" />}
+            <ReactionRow liked={liked} likeCount={likeCount} onLike={handleLike}
+              isAdmin={isAdmin} onReport={handleReport} onDelete={handleDelete} />
+          </ScrollView>
         )}
-
       </SafeAreaView>
     </View>
   );

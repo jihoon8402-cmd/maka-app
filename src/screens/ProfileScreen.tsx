@@ -1,62 +1,36 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity,
-  ActivityIndicator, ScrollView,
+  View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView, Image, Modal, Alert, TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
-// AnimatedBackground 제거 — 탭 전환 성능 개선
+import { fetchMyProfile, MyProfile } from '../services/profile';
+import { MK, FONT, SHADOW } from '../theme/arcade';
+import { AVATARS, AVATAR_KEYS, AVATAR_BG, AvatarKey, avatarSource } from '../theme/mascot';
+import { BADGES, TIER_STYLE, BadgeTier, badgeName } from '../theme/badges';
+import { checkContent } from '../utils/contentFilter';
 
-interface Profile {
-  nickname: string;
-  birth_date: string | null;
-  level: number;
-  points: number;
-}
-
-// ── 내가 쓴 글 ──────────────────────────────────────────
-const POST_TABS = ['전체', '고민', 'TMI', '독후감', '게임친구', '꿀팁'] as const;
+// ── 내가 쓴 글 ──
+const POST_TABS = ['전체', '자유 이야기', '독후감', '상식·꿀팁'] as const;
 type PostTab = typeof POST_TABS[number];
-
-const TAB_TYPE: Record<PostTab, string | null> = {
-  '전체': null, '고민': 'worry', 'TMI': 'tmi',
-  '독후감': 'book_review', '게임친구': 'game_friend', '꿀팁': 'tip',
+type PostType = 'worry' | 'book_review' | 'tip';
+const TAB_TYPE: Record<PostTab, PostType | null> = {
+  '전체': null, '자유 이야기': 'worry', '독후감': 'book_review', '상식·꿀팁': 'tip',
 };
+const TYPE_COLOR: Record<PostType, string> = { worry: MK.sky, book_review: MK.mint, tip: MK.peach };
+const TYPE_LABEL: Record<PostType, string> = { worry: '자유 이야기', book_review: '독후감', tip: '상식·꿀팁' };
 
-const TYPE_COLOR: Record<string, string> = {
-  worry: '#ff9800', tmi: '#9c27b0', book_review: '#4caf50',
-  game_friend: '#2196f3', tip: '#00bcd4',
-};
-
-const TYPE_LABEL: Record<string, string> = {
-  worry: '고민', tmi: 'TMI', book_review: '독후감', game_friend: '게임친구', tip: '꿀팁',
-};
-
-interface MyPost {
-  id: string;
-  type: 'worry' | 'tmi' | 'book_review' | 'game_friend' | 'tip';
-  title: string;
-  likes: number;
-  created_at: string;
-}
+interface MyPost { id: string; type: PostType; title: string; likes: number; created_at: string }
 
 function formatPostDate(iso: string) {
   const d = new Date(iso);
   return `${d.getMonth() + 1}.${d.getDate()}`;
 }
-
 function getTodayStr(): string {
-  return new Date().toISOString().split('T')[0]; // YYYY-MM-DD
-}
-
-function formatBirthDate(raw: string | null): string {
-  if (!raw) return '미등록';
-  const d = new Date(raw);
-  if (isNaN(d.getTime())) return '미등록';
-  return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
+  return new Date().toISOString().split('T')[0];
 }
 
 // ── 출석 달력 컴포넌트 ──────────────────────────────────
@@ -134,14 +108,15 @@ function AttendanceCalendar({ attendedDays }: { attendedDays: Set<number> }) {
   );
 }
 
-// ── 메인 화면 ───────────────────────────────────────────
+// ── 메인 화면 ──
 type Nav = StackNavigationProp<MainStackParamList>;
 
 export default function ProfileScreen() {
   const navigation = useNavigation<Nav>();
-  const [profile, setProfile]             = useState<Profile | null>(null);
+  const [me, setMe]                       = useState<MyProfile | null>(null);
   const [loading, setLoading]             = useState(true);
   const [error, setError]                 = useState<string | null>(null);
+  const [earned, setEarned]               = useState<Record<string, BadgeTier>>({});
   const [attendedToday, setAttendedToday] = useState(false);
   const [attendedDays, setAttendedDays]   = useState<Set<number>>(new Set());
   const [attendLoading, setAttendLoading] = useState(false);
@@ -149,74 +124,52 @@ export default function ProfileScreen() {
   const [postTab, setPostTab]             = useState<PostTab>('전체');
   const [myPosts, setMyPosts]             = useState<MyPost[]>([]);
   const [postsLoading, setPostsLoading]   = useState(false);
+  const [pickAvatar, setPickAvatar]       = useState(false);
+  const [nickEdit, setNickEdit]           = useState(false);
+  const [nickDraft, setNickDraft]         = useState('');
+  const [nickSaving, setNickSaving]       = useState(false);
 
-  useEffect(() => {
-    async function fetchProfile() {
-      try {
-        const { data: { user }, error: userErr } = await supabase.auth.getUser();
-        if (userErr || !user) throw new Error('로그인 정보를 불러올 수 없어요.');
+  useFocusEffect(useCallback(() => { load(); }, []));
 
-        const { data, error: dbErr } = await supabase
-          .from('profiles')
-          .select('nickname, birth_date, level, points')
-          .eq('id', user.id)
-          .maybeSingle();
+  async function load() {
+    try {
+      const p = await fetchMyProfile();
+      if (!p) throw new Error('로그인 정보를 불러올 수 없어요.');
+      setMe(p);
 
-        if (dbErr) throw new Error(dbErr.message);
-        if (!data) {
-          // 프로필 행이 없는 경우 — 기본값으로 생성 시도
-          const { error: insertErr } = await supabase.from('profiles').insert({
-            id: user.id, nickname: '마카유저', level: 1, points: 0,
-          });
-          if (insertErr) throw new Error('프로필을 만들 수 없어요: ' + insertErr.message);
-          setProfile({ nickname: '마카유저', birth_date: null, level: 1, points: 0 });
-        } else {
-          setProfile(data as Profile);
-        }
+      // 배지 새로 계산 (서버) → 받은 배지 불러오기. 함수가 아직 없으면 그냥 넘어감
+      await supabase.rpc('refresh_my_badges');
+      const { data: b } = await supabase.from('user_badges').select('badge_key, tier').eq('user_id', p.id);
+      const map: Record<string, BadgeTier> = {};
+      (b ?? []).forEach((r: any) => { map[r.badge_key] = r.tier; });
+      setEarned(map);
 
-        // 이번 달 출석 기록 조회
-        const now        = new Date();
-        const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01T00:00:00.000Z`;
-        const { data: rows } = await supabase
-          .from('point_history')
-          .select('created_at')
-          .eq('user_id', user.id)
-          .like('action', 'attendance_%')
-          .gte('created_at', monthStart);
+      // 이번 달 출석
+      const now = new Date();
+      const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01T00:00:00.000Z`;
+      const { data: rows } = await supabase.from('point_history').select('created_at')
+        .eq('user_id', p.id).like('action', 'attendance_%').gte('created_at', monthStart);
+      const days = new Set<number>((rows ?? []).map(r => new Date(r.created_at).getDate()));
+      setAttendedDays(days);
+      setAttendedToday(days.has(now.getDate()));
 
-        const days = new Set<number>((rows ?? []).map(r => new Date(r.created_at).getDate()));
-        setAttendedDays(days);
-        setAttendedToday(days.has(now.getDate()));
-
-        // 내가 쓴 글 조회
-        fetchMyPosts(user.id);
-      } catch (e: any) {
-        setError(e.message ?? '알 수 없는 오류');
-      } finally {
-        setLoading(false);
-      }
+      fetchMyPosts(p.id);
+    } catch (e: any) {
+      setError(e.message ?? '알 수 없는 오류');
+    } finally {
+      setLoading(false);
     }
-
-    fetchProfile();
-  }, []);
+  }
 
   async function handleAttendance() {
     if (attendedToday || attendLoading) return;
     setAttendLoading(true);
     try {
-      const today = getTodayStr();
-      const { data } = await supabase.rpc('add_points', {
-        p_action: `attendance_${today}`,
-        p_amount: 10,
-      });
-
+      const { data } = await supabase.rpc('add_points', { p_action: `attendance_${getTodayStr()}`, p_amount: 10 });
+      setAttendedToday(true);
       if (data?.success) {
-        const todayDate = new Date().getDate();
-        setAttendedToday(true);
-        setAttendedDays(prev => new Set([...prev, todayDate]));
-        setProfile(prev => prev ? { ...prev, points: data.new_points, level: data.new_level } : prev);
-      } else {
-        setAttendedToday(true);
+        setAttendedDays(prev => new Set([...prev, new Date().getDate()]));
+        setMe(prev => prev ? { ...prev, points: data.new_points, level: data.new_level } : prev);
       }
     } finally {
       setAttendLoading(false);
@@ -226,19 +179,15 @@ export default function ProfileScreen() {
   async function fetchMyPosts(uid: string) {
     setPostsLoading(true);
     try {
-      const [worryRes, tmiRes, bookRes, gameRes, tipRes] = await Promise.all([
+      const [worryRes, bookRes, tipRes] = await Promise.all([
         supabase.from('worries').select('id, title, likes, created_at').eq('author_id', uid).order('created_at', { ascending: false }),
-        supabase.from('tmis').select('id, content, created_at').eq('author_id', uid).order('created_at', { ascending: false }),
         supabase.from('book_reviews').select('id, book_title, likes, created_at').eq('author_id', uid).order('created_at', { ascending: false }),
-        supabase.from('game_friends').select('id, title, created_at').eq('author_id', uid).order('created_at', { ascending: false }),
         supabase.from('tips').select('id, title, likes, created_at').eq('author_id', uid).order('created_at', { ascending: false }),
       ]);
       const all: MyPost[] = [
-        ...(worryRes.data ?? []).map((r: any) => ({ id: r.id, type: 'worry'       as const, title: r.title     ?? '(제목 없음)', likes: r.likes ?? 0, created_at: r.created_at })),
-        ...(tmiRes.data   ?? []).map((r: any) => ({ id: r.id, type: 'tmi'         as const, title: r.content   ?? '',            likes: 0,             created_at: r.created_at })),
-        ...(bookRes.data  ?? []).map((r: any) => ({ id: r.id, type: 'book_review' as const, title: r.book_title ?? '(제목 없음)', likes: r.likes ?? 0, created_at: r.created_at })),
-        ...(gameRes.data  ?? []).map((r: any) => ({ id: r.id, type: 'game_friend' as const, title: r.title     ?? '(제목 없음)', likes: 0,             created_at: r.created_at })),
-        ...(tipRes.data   ?? []).map((r: any) => ({ id: r.id, type: 'tip'         as const, title: r.title     ?? '(제목 없음)', likes: r.likes ?? 0, created_at: r.created_at })),
+        ...(worryRes.data ?? []).map((r: any) => ({ id: r.id, type: 'worry' as const, title: r.title ?? '(제목 없음)', likes: r.likes ?? 0, created_at: r.created_at })),
+        ...(bookRes.data ?? []).map((r: any) => ({ id: r.id, type: 'book_review' as const, title: r.book_title ?? '(제목 없음)', likes: r.likes ?? 0, created_at: r.created_at })),
+        ...(tipRes.data ?? []).map((r: any) => ({ id: r.id, type: 'tip' as const, title: r.title ?? '(제목 없음)', likes: r.likes ?? 0, created_at: r.created_at })),
       ];
       all.sort((a, b) => b.created_at.localeCompare(a.created_at));
       setMyPosts(all);
@@ -248,203 +197,213 @@ export default function ProfileScreen() {
   }
 
   function navigateToPost(post: MyPost) {
-    switch (post.type) {
-      case 'worry':       navigation.navigate('WorryDetail',      { id: post.id }); break;
-      case 'tmi':         navigation.navigate('TMI'); break;
-      case 'book_review': navigation.navigate('BookReviewDetail', { id: post.id }); break;
-      case 'game_friend': navigation.navigate('GameFriendDetail', { id: post.id }); break;
-      case 'tip':         navigation.navigate('TipDetail',        { id: post.id }); break;
+    if (post.type === 'worry') navigation.navigate('WorryDetail', { id: post.id });
+    else if (post.type === 'book_review') navigation.navigate('BookReviewDetail', { id: post.id });
+    else navigation.navigate('TipDetail', { id: post.id });
+  }
+
+  // 프로필 캐릭터 바꾸기
+  async function chooseAvatar(key: AvatarKey) {
+    if (!me) return;
+    setPickAvatar(false);
+    const prev = me.avatar;
+    setMe({ ...me, avatar: key });
+    const { error: e } = await supabase.from('profiles').update({ avatar: key }).eq('id', me.id);
+    if (e) {
+      setMe(m => m ? { ...m, avatar: prev } : m);
+      Alert.alert('잠깐!', '캐릭터를 저장하지 못했어요. 잠시 후 다시 해 주세요.');
     }
   }
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // 닉네임 바꾸기 (2~10자, 금칙어 검사)
+  async function saveNickname() {
+    if (!me) return;
+    const v = nickDraft.trim();
+    if (v.length < 2 || v.length > 10) { Alert.alert('잠깐!', '닉네임은 2~10글자로 써 주세요.'); return; }
+    const chk = checkContent(v);
+    if (!chk.ok) { Alert.alert('잠깐!', chk.reason ?? '쓸 수 없는 닉네임이에요.'); return; }
+    setNickSaving(true);
+    const { error: e } = await supabase.from('profiles').update({ nickname: v }).eq('id', me.id);
+    setNickSaving(false);
+    if (e) { Alert.alert('잠깐!', '닉네임을 저장하지 못했어요. 잠시 후 다시 해 주세요.'); return; }
+    setMe({ ...me, nickname: v });
+    setNickEdit(false);
+  }
+
+  // 대표 배지 고르기 (받은 배지만)
+  async function chooseRep(key: string) {
+    if (!me || !earned[key]) return;
+    const next = me.rep_badge === key ? null : key;
+    const prev = me.rep_badge;
+    setMe({ ...me, rep_badge: next });
+    const { error: e } = await supabase.from('profiles').update({ rep_badge: next }).eq('id', me.id);
+    if (e) {
+      setMe(m => m ? { ...m, rep_badge: prev } : m);
+      Alert.alert('잠깐!', '대표 배지를 저장하지 못했어요.');
+    }
+  }
+
   const filteredPosts = useMemo(() => {
     const type = TAB_TYPE[postTab];
     return type ? myPosts.filter(p => p.type === type) : myPosts;
   }, [myPosts, postTab]);
 
-  return (
-    <View style={styles.root}>
-      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+  const earnedCount = Object.keys(earned).length;
+  const rep = badgeName(me?.rep_badge);
+  const avKey = (me?.avatar ?? 'cat') as AvatarKey;
 
-        {/* 헤더 — 탭 화면이므로 뒤로가기 없음 */}
-        <View style={styles.header}>
-          <View style={styles.backBtn} />
-          <Text style={styles.headerTitle}>내 프로필</Text>
-          <View style={styles.headerRight} />
+  return (
+    <View style={st.root}>
+      <SafeAreaView style={{ flex: 1 }} edges={['top']}>
+        <View style={st.header}>
+          <Text style={st.headerTitle}>마이</Text>
         </View>
 
-        <ScrollView
-          contentContainerStyle={styles.scroll}
-          showsVerticalScrollIndicator={false}
-        >
+        <ScrollView contentContainerStyle={st.scroll} showsVerticalScrollIndicator={false}>
+          {loading && <View style={st.center}><ActivityIndicator size="large" color={MK.primary} /></View>}
+          {!loading && error && <View style={st.center}><Text style={st.errorText}>{error}</Text></View>}
 
-          {/* 로딩 */}
-          {loading && (
-            <View style={styles.center}>
-              <ActivityIndicator size="large" color="#ff2d55" />
-              <Text style={styles.loadingText}>불러오는 중...</Text>
-            </View>
-          )}
-
-          {/* 에러 */}
-          {!loading && error && (
-            <View style={styles.center}>
-              <Text style={styles.errorEmoji}>😢</Text>
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
-          )}
-
-          {/* 프로필 카드 */}
-          {!loading && profile && (
+          {!loading && me && (
             <>
-              {/* 아바타 + 닉네임 */}
-              <View style={styles.card}>
-                <View style={styles.avatarWrap}>
-                  <View style={styles.avatar}>
-                    <Text style={styles.avatarEmoji}>🦉</Text>
-                  </View>
-                </View>
-                <Text style={styles.nickname}>{profile.nickname}</Text>
-
-                {/* 레벨 / 포인트 뱃지 */}
-                <View style={styles.badgeRow}>
-                  <View style={[styles.badge, styles.badgeLv]}>
-                    <Text style={styles.badgeLabel}>LEVEL</Text>
-                    <Text style={styles.badgeValue}>LV.{profile.level}</Text>
-                  </View>
-                  <View style={[styles.badge, styles.badgePt]}>
-                    <Text style={styles.badgeLabel}>POINT</Text>
-                    <Text style={styles.badgeValue}>{profile.points.toLocaleString()}P</Text>
-                  </View>
-                </View>
-              </View>
-
-              {/* 정보 카드 */}
-              <View style={styles.infoCard}>
-                <View style={styles.infoRow}>
-                  <Text style={styles.infoLabel}>생년월일</Text>
-                  <Text style={styles.infoValue}>{formatBirthDate(profile.birth_date)}</Text>
-                </View>
-              </View>
-
-              {/* 출석체크 카드 */}
-              <View style={styles.attendCard}>
-                {/* 카드 헤더: 제목 + 버튼들 */}
-                <View style={styles.attendHeader}>
-                  <Text style={styles.attendTitle}>출석체크</Text>
-                  <View style={styles.attendBtnRow}>
-                    <TouchableOpacity
-                      style={styles.calToggleBtn}
-                      activeOpacity={0.75}
-                      onPress={() => setShowCalendar(v => !v)}
-                    >
-                      <Text style={styles.calToggleText}>
-                        {showCalendar ? '달력 닫기 ▲' : '달력 보기 ▼'}
-                      </Text>
+              {/* 프로필 카드: 캐릭터 · 아이디 · 대표 배지 · LV/포인트 */}
+              <View style={st.card}>
+                <View style={st.profileRow}>
+                  <TouchableOpacity onPress={() => setPickAvatar(true)} accessibilityLabel="프로필 캐릭터 바꾸기"
+                    style={[st.avatar, { backgroundColor: AVATAR_BG[avKey] ?? '#FFF4DC' }]}>
+                    <Image source={avatarSource(me.avatar)} style={st.avatarImg} resizeMode="contain" />
+                    <View style={st.avatarEdit}><Text style={st.avatarEditText}>바꾸기</Text></View>
+                  </TouchableOpacity>
+                  <View style={{ flex: 1, gap: 6 }}>
+                    <TouchableOpacity style={st.nickRow} onPress={() => { setNickDraft(me.nickname); setNickEdit(true); }}
+                      accessibilityLabel="닉네임 바꾸기">
+                      <Text style={st.nickname} numberOfLines={1}>{me.nickname}</Text>
+                      <Text style={st.nickPen}>✎</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[styles.attendBtn, attendedToday && styles.attendBtnDone]}
-                      activeOpacity={0.75}
-                      onPress={handleAttendance}
-                      disabled={attendedToday || attendLoading}
-                    >
+                    {rep
+                      ? <View style={st.repBadge}><Text style={st.repBadgeText}>대표 · {rep}</Text></View>
+                      : <Text style={st.hint}>받은 배지를 눌러 대표 배지를 골라요</Text>}
+                    <View style={st.pillRow}>
+                      <View style={[st.pill, { backgroundColor: MK.yellow }]}><Text style={[st.pillText, { color: '#6B4A00' }]}>LV {me.level}</Text></View>
+                      <View style={[st.pill, { backgroundColor: MK.lilac }]}><Text style={[st.pillText, { color: MK.primary }]}>{me.points.toLocaleString()}P</Text></View>
+                    </View>
+                  </View>
+                </View>
+              </View>
+
+              {/* 출석체크 */}
+              <View style={st.card}>
+                <View style={st.rowBetween}>
+                  <Text style={st.cardTitle}>출석체크</Text>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <TouchableOpacity style={st.ghostBtn} onPress={() => setShowCalendar(v => !v)}>
+                      <Text style={st.ghostBtnText}>{showCalendar ? '달력 닫기' : '달력 보기'}</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity style={[st.mainBtn, attendedToday && st.mainBtnDone]}
+                      onPress={handleAttendance} disabled={attendedToday || attendLoading}>
                       {attendLoading
                         ? <ActivityIndicator size="small" color="#fff" />
-                        : <Text style={styles.attendBtnText}>
-                            {attendedToday ? '출석 완료 ✅' : '출석하기 +10P'}
-                          </Text>
-                      }
+                        : <Text style={st.mainBtnText}>{attendedToday ? '출석 완료' : '출석하기 +10P'}</Text>}
                     </TouchableOpacity>
                   </View>
                 </View>
-
-                {/* 달력 (토글) */}
                 {showCalendar && <AttendanceCalendar attendedDays={attendedDays} />}
               </View>
 
-              {/* 친구 관리 버튼 */}
-              <TouchableOpacity
-                style={styles.friendsBtn}
-                activeOpacity={0.75}
-                onPress={() => navigation.navigate('Friends')}
-              >
-                <Text style={styles.friendsBtnText}>👥 친구 관리</Text>
-              </TouchableOpacity>
+              {/* 내 배지 */}
+              <View style={st.card}>
+                <View style={st.rowBetween}>
+                  <Text style={st.cardTitle}>내 배지</Text>
+                  <Text style={st.hint}>{earnedCount}개 받음 · 눌러서 받는 방법 보기</Text>
+                </View>
+                <View style={st.badgeGrid}>
+                  {BADGES.map(b => {
+                    const tier = earned[b.key];
+                    const t = TIER_STYLE[tier ?? 'none'];
+                    const selected = me.rep_badge === b.key;
+                    return (
+                      <TouchableOpacity key={b.key}
+                        onPress={() => tier ? chooseRep(b.key) : Alert.alert(b.name, b.how)}
+                        accessibilityLabel={`${b.name} ${t.label}${selected ? ', 대표 배지' : ''}`}
+                        style={[st.badgeTile, selected && st.badgeTileOn, !tier && { opacity: b.ready ? 0.75 : 0.5 }]}>
+                        <View style={[st.medal, { backgroundColor: t.bg, borderColor: t.border }]}>
+                          <Text style={[st.medalStar, { color: t.ink }]}>★</Text>
+                        </View>
+                        <Text style={st.badgeName} numberOfLines={1}>{b.name}</Text>
+                        <Text style={[st.badgeTier, { color: t.ink }]}>{tier ? t.label : (b.ready ? '도전 중' : '곧 열려요')}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
 
-              {/* ── 내가 쓴 글 ─────────────────────────────── */}
-              <View style={styles.myPostsSection}>
-                <Text style={styles.myPostsTitle}>✏️ 내가 쓴 글</Text>
-
-                {/* 탭 */}
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  style={styles.postTabScroll}
-                  contentContainerStyle={styles.postTabContent}
-                >
+              {/* 내가 쓴 글 */}
+              <View style={st.card}>
+                <Text style={st.cardTitle}>내가 쓴 글</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 10 }}>
                   {POST_TABS.map(tab => (
-                    <TouchableOpacity
-                      key={tab}
-                      style={[styles.postTab, postTab === tab && styles.postTabActive]}
-                      activeOpacity={0.8}
-                      onPress={() => setPostTab(tab)}
-                    >
-                      <Text style={[styles.postTabText, postTab === tab && styles.postTabTextActive]}>
-                        {tab}
-                      </Text>
+                    <TouchableOpacity key={tab} onPress={() => setPostTab(tab)}
+                      style={[st.postTab, postTab === tab && st.postTabOn]}>
+                      <Text style={[st.postTabText, postTab === tab && st.postTabTextOn]}>{tab}</Text>
                     </TouchableOpacity>
                   ))}
                 </ScrollView>
-
-                {/* 목록 */}
-                {postsLoading && (
-                  <View style={styles.postsCenter}>
-                    <ActivityIndicator size="small" color="#ff2d55" />
-                  </View>
-                )}
-                {!postsLoading && filteredPosts.length === 0 && (
-                  <View style={styles.postsCenter}>
-                    <Text style={styles.postsEmptyText}>아직 쓴 글이 없어요</Text>
-                  </View>
-                )}
+                {postsLoading && <ActivityIndicator size="small" color={MK.primary} style={{ paddingVertical: 16 }} />}
+                {!postsLoading && filteredPosts.length === 0 && <Text style={st.empty}>아직 쓴 글이 없어요</Text>}
                 {!postsLoading && filteredPosts.map(post => (
-                  <TouchableOpacity
-                    key={`${post.type}-${post.id}`}
-                    style={styles.postItem}
-                    activeOpacity={0.8}
-                    onPress={() => navigateToPost(post)}
-                  >
-                    <View style={styles.postItemLeft}>
-                      <View style={[styles.postTypeBadge, { backgroundColor: TYPE_COLOR[post.type] }]}>
-                        <Text style={styles.postTypeText}>{TYPE_LABEL[post.type]}</Text>
-                      </View>
-                      <Text style={styles.postItemTitle} numberOfLines={1}>{post.title}</Text>
+                  <TouchableOpacity key={`${post.type}-${post.id}`} style={st.postItem} onPress={() => navigateToPost(post)}>
+                    <View style={[st.postType, { backgroundColor: TYPE_COLOR[post.type] }]}>
+                      <Text style={st.postTypeText}>{TYPE_LABEL[post.type]}</Text>
                     </View>
-                    <View style={styles.postItemMeta}>
-                      <Text style={styles.postMetaDate}>{formatPostDate(post.created_at)}</Text>
-                      {post.likes > 0 && (
-                        <Text style={styles.postMetaLikes}>❤️ {post.likes}</Text>
-                      )}
-                      <Text style={styles.postMetaArrow}>›</Text>
-                    </View>
+                    <Text style={st.postTitle} numberOfLines={1}>{post.title}</Text>
+                    <Text style={st.postMeta}>{formatPostDate(post.created_at)}{post.likes > 0 ? ` · ♡ ${post.likes}` : ''}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
+
+              <Text style={st.privacy}>다른 친구에게는 캐릭터 · 아이디 · 배지만 보여요.</Text>
+
+              <TouchableOpacity style={st.logout} onPress={() => supabase.auth.signOut()}>
+                <Text style={st.logoutText}>로그아웃</Text>
+              </TouchableOpacity>
             </>
           )}
-
         </ScrollView>
-
-        {/* 로그아웃 — 우측 하단 고정 */}
-        <TouchableOpacity
-          style={styles.logoutBtn}
-          onPress={() => supabase.auth.signOut()}
-        >
-          <Text style={styles.logoutText}>로그아웃</Text>
-        </TouchableOpacity>
-
       </SafeAreaView>
+
+      {/* 닉네임 바꾸기 */}
+      <Modal visible={nickEdit} transparent animationType="fade" onRequestClose={() => setNickEdit(false)}>
+        <View style={st.overlay}>
+          <View style={st.sheet}>
+            <Text style={st.cardTitle}>닉네임 바꾸기</Text>
+            <TextInput value={nickDraft} onChangeText={setNickDraft} maxLength={10} autoFocus
+              placeholder="2~10글자" placeholderTextColor={MK.faint} style={st.nickInput} />
+            <Text style={st.hint}>실명이나 학교 이름은 쓰지 마세요.</Text>
+            <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end' }}>
+              <TouchableOpacity style={st.ghostBtn} onPress={() => setNickEdit(false)}><Text style={st.ghostBtnText}>취소</Text></TouchableOpacity>
+              <TouchableOpacity style={st.mainBtn} onPress={saveNickname} disabled={nickSaving}>
+                {nickSaving ? <ActivityIndicator size="small" color="#fff" /> : <Text style={st.mainBtnText}>저장</Text>}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* 캐릭터 고르기 */}
+      <Modal visible={pickAvatar} transparent animationType="fade" onRequestClose={() => setPickAvatar(false)}>
+        <TouchableOpacity style={st.overlay} activeOpacity={1} onPress={() => setPickAvatar(false)}>
+          <View style={st.sheet}>
+            <Text style={st.cardTitle}>내 캐릭터 고르기</Text>
+            <View style={st.avatarGrid}>
+              {AVATAR_KEYS.map(k => (
+                <TouchableOpacity key={k} onPress={() => chooseAvatar(k)}
+                  style={[st.avatarChoice, { backgroundColor: AVATAR_BG[k] }, me?.avatar === k && st.avatarChoiceOn]}>
+                  <Image source={AVATARS[k]} style={{ width: 64, height: 64 }} resizeMode="contain" />
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        </TouchableOpacity>
+      </Modal>
     </View>
   );
 }
@@ -463,13 +422,13 @@ const cal = StyleSheet.create({
     marginBottom: 10,
   },
   title: {
-    fontSize: 14,
+    fontFamily: FONT.kr,
+    fontSize: 16,
     fontWeight: '900',
-    color: '#000',
-    letterSpacing: 0.5,
+    color: MK.ink,
   },
   countBadge: {
-    backgroundColor: '#00c853',
+    backgroundColor: MK.primary,
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: 12,
@@ -488,10 +447,10 @@ const cal = StyleSheet.create({
     textAlign: 'center',
     fontSize: 11,
     fontWeight: '700',
-    color: '#888',
+    color: MK.faint,
   },
-  dayNameSun: { color: '#ff2d55' },
-  dayNameSat: { color: '#3b82f6' },
+  dayNameSun: { color: MK.pinkInk },
+  dayNameSat: { color: '#3E6FD8' },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -509,407 +468,93 @@ const cal = StyleSheet.create({
     justifyContent: 'center',
   },
   dayCircleAttended: {
-    backgroundColor: '#00c853',
+    backgroundColor: MK.primary,
   },
   dayCircleToday: {
     borderWidth: 2,
-    borderColor: '#ff2d55',
+    borderColor: MK.pinkInk,
   },
   dayText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#333',
+    color: MK.ink,
   },
   dayTextAttended: {
     color: '#fff',
     fontWeight: '900',
   },
   dayTextToday: {
-    color: '#ff2d55',
+    color: MK.pinkInk,
     fontWeight: '900',
   },
   dayTextFuture: {
     color: '#ccc',
   },
-  dayTextSun: { color: '#ff2d55' },
-  dayTextSat: { color: '#3b82f6' },
+  dayTextSun: { color: MK.pinkInk },
+  dayTextSat: { color: '#3E6FD8' },
 });
 
-// ── 화면 스타일 ─────────────────────────────────────────
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: '#e0fdf4',
-  },
-  safe: {
-    flex: 1,
-    backgroundColor: 'transparent',
-  },
+// ── 화면 스타일 ──
+const st = StyleSheet.create({
+  root: { flex: 1, backgroundColor: MK.bg },
+  header: { paddingHorizontal: 20, paddingVertical: 14, backgroundColor: 'rgba(255,255,255,0.85)', borderBottomWidth: 1, borderBottomColor: MK.line },
+  headerTitle: { fontFamily: FONT.kr, fontSize: 22, color: MK.ink },
+  scroll: { padding: 16, gap: 12, paddingBottom: 40 },
+  center: { paddingVertical: 80, alignItems: 'center' },
+  errorText: { fontSize: 14, fontWeight: '700', color: MK.danger },
 
-  /* 헤더 */
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: 'rgba(255,255,255,0.75)',
-    borderBottomWidth: 1.5,
-    borderBottomColor: 'rgba(0,0,0,0.15)',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  backBtn: { width: 60 },
-  backText: {
-    fontSize: 14,
-    fontWeight: '900',
-    color: '#ff2d55',
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: '#000',
-    letterSpacing: 1,
-  },
-  headerRight: { width: 60 },
+  card: { backgroundColor: '#fff', borderRadius: 22, padding: 16, ...SHADOW },
+  cardTitle: { fontFamily: FONT.kr, fontSize: 18, color: MK.ink },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  hint: { fontSize: 12, color: MK.sub },
 
-  /* 스크롤 */
-  scroll: {
-    paddingHorizontal: 18,
-    paddingTop: 28,
-    paddingBottom: 80,
-    gap: 16,
-  },
+  profileRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  avatar: { width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center' },
+  avatarImg: { width: 72, height: 72 },
+  avatarEdit: { position: 'absolute', bottom: -4, backgroundColor: MK.primary, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
+  avatarEditText: { fontSize: 10, fontWeight: '700', color: '#fff' },
+  nickname: { fontFamily: FONT.kr, fontSize: 22, color: MK.ink, flexShrink: 1 },
+  nickRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  nickPen: { fontSize: 16, color: MK.faint },
+  nickInput: { height: 50, borderRadius: 14, borderWidth: 1.5, borderColor: '#E4DFF5', backgroundColor: '#FAF9FF', paddingHorizontal: 14, fontSize: 16, color: MK.ink },
+  repBadge: { alignSelf: 'flex-start', backgroundColor: '#FFE08A', borderWidth: 1, borderColor: '#E8B93A', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 2 },
+  repBadgeText: { fontSize: 12, fontWeight: '700', color: '#6B4A00' },
+  pillRow: { flexDirection: 'row', gap: 6 },
+  pill: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 3 },
+  pillText: { fontFamily: FONT.kr, fontSize: 14 },
 
-  /* 로딩 / 에러 */
-  center: {
-    alignItems: 'center',
-    paddingTop: 80,
-    gap: 12,
-  },
-  loadingText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#555',
-  },
-  errorEmoji: { fontSize: 48 },
-  errorText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#ff2d55',
-    textAlign: 'center',
-  },
+  ghostBtn: { height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: '#F1EEFF', justifyContent: 'center' },
+  ghostBtnText: { fontSize: 12, fontWeight: '700', color: MK.primary },
+  mainBtn: { height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: MK.pink, justifyContent: 'center', minWidth: 96, alignItems: 'center' },
+  mainBtnDone: { backgroundColor: '#C9C2E6' },
+  mainBtnText: { fontFamily: FONT.kr, fontSize: 14, color: '#fff' },
 
-  /* 프로필 메인 카드 */
-  card: {
-    backgroundColor: 'rgba(255,255,255,0.85)',
-    borderRadius: 16,
-    borderWidth: 2,
-    borderColor: '#000',
-    paddingVertical: 28,
-    paddingHorizontal: 20,
-    alignItems: 'center',
-    gap: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 5,
-  },
-  avatarWrap: { marginBottom: 4 },
-  avatar: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    backgroundColor: '#FF8C00',
-    borderWidth: 3,
-    borderColor: '#000',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarEmoji: { fontSize: 48 },
-  nickname: {
-    fontSize: 26,
-    fontWeight: '900',
-    color: '#000',
-    letterSpacing: 0.5,
-  },
+  badgeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
+  badgeTile: { width: '31.5%', alignItems: 'center', gap: 3, paddingVertical: 10, borderRadius: 16, borderWidth: 2, borderColor: '#EFEBF8', backgroundColor: '#fff' },
+  badgeTileOn: { borderColor: MK.primary, backgroundColor: '#F4F1FF' },
+  medal: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  medalStar: { fontSize: 22 },
+  badgeName: { fontFamily: FONT.kr, fontSize: 13, color: MK.ink },
+  badgeTier: { fontSize: 11, fontWeight: '700' },
 
-  /* 뱃지 행 */
-  badgeRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 4,
-  },
-  badge: {
-    flex: 1,
-    borderRadius: 10,
-    borderWidth: 2,
-    borderColor: '#000',
-    paddingVertical: 10,
-    alignItems: 'center',
-    gap: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 3, height: 3 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 3,
-  },
-  badgeLv: { backgroundColor: '#ff2d55' },
-  badgePt: { backgroundColor: '#00c853' },
-  badgeLabel: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: 'rgba(255,255,255,0.8)',
-    letterSpacing: 1,
-  },
-  badgeValue: {
-    fontSize: 20,
-    fontWeight: '900',
-    color: '#fff',
-    letterSpacing: 0.5,
-  },
+  postTab: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: '#F4F1FF' },
+  postTabOn: { backgroundColor: MK.primary },
+  postTabText: { fontSize: 12.5, fontWeight: '700', color: MK.sub },
+  postTabTextOn: { color: '#fff' },
+  empty: { textAlign: 'center', paddingVertical: 18, fontSize: 13, color: MK.sub },
+  postItem: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 11, borderTopWidth: 1, borderTopColor: MK.line },
+  postType: { borderRadius: 9, paddingHorizontal: 7, paddingVertical: 2 },
+  postTypeText: { fontSize: 10.5, fontWeight: '700', color: MK.ink },
+  postTitle: { flex: 1, fontSize: 14, fontWeight: '600', color: MK.ink },
+  postMeta: { fontSize: 11.5, color: MK.sub },
 
-  /* 정보 카드 */
-  infoCard: {
-    backgroundColor: 'rgba(255,255,255,0.85)',
-    borderRadius: 14,
-    borderWidth: 2,
-    borderColor: '#000',
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-    shadowColor: '#000',
-    shadowOffset: { width: 3, height: 3 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 3,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  infoLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#555',
-    flex: 1,
-  },
-  infoValue: {
-    fontSize: 14,
-    fontWeight: '900',
-    color: '#000',
-  },
+  privacy: { textAlign: 'center', fontSize: 12, color: MK.sub, marginTop: 4 },
+  logout: { alignSelf: 'center', paddingHorizontal: 18, paddingVertical: 10 },
+  logoutText: { fontSize: 13, fontWeight: '700', color: MK.faint, textDecorationLine: 'underline' },
 
-  /* 출석체크 카드 */
-  attendCard: {
-    backgroundColor: 'rgba(255,255,255,0.85)',
-    borderRadius: 14,
-    borderWidth: 2,
-    borderColor: '#000',
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 3, height: 3 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 3,
-  },
-  attendHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  attendTitle: {
-    fontSize: 15,
-    fontWeight: '900',
-    color: '#000',
-    letterSpacing: 0.5,
-  },
-  attendBtnRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  calToggleBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 8,
-    borderWidth: 1.5,
-    borderColor: '#aaa',
-    backgroundColor: 'rgba(0,0,0,0.04)',
-  },
-  calToggleText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#666',
-  },
-  attendBtn: {
-    backgroundColor: '#ff2d55',
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 8,
-    borderWidth: 2,
-    borderColor: '#000',
-    minWidth: 110,
-    alignItems: 'center',
-  },
-  attendBtnDone: {
-    backgroundColor: '#00c853',
-    borderColor: '#000',
-  },
-  attendBtnText: {
-    fontSize: 12,
-    fontWeight: '900',
-    color: '#fff',
-  },
-
-  /* 친구 관리 버튼 */
-  friendsBtn: {
-    alignSelf: 'flex-start',
-    borderWidth: 1.5,
-    borderColor: '#00c853',
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    backgroundColor: 'rgba(255,255,255,0.85)',
-  },
-  friendsBtnText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#00c853',
-  },
-
-  /* 내가 쓴 글 */
-  myPostsSection: {
-    backgroundColor: 'rgba(255,255,255,0.85)',
-    borderRadius: 14,
-    borderWidth: 2,
-    borderColor: '#000',
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 3, height: 3 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 3,
-  },
-  myPostsTitle: {
-    fontSize: 15,
-    fontWeight: '900',
-    color: '#000',
-    letterSpacing: 0.5,
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 10,
-  },
-  postTabScroll: {
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(0,0,0,0.08)',
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0,0,0,0.08)',
-  },
-  postTabContent: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    gap: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  postTab: {
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 20,
-    borderWidth: 1.5,
-    borderColor: 'rgba(0,0,0,0.15)',
-  },
-  postTabActive: {
-    backgroundColor: '#ff2d55',
-    borderColor: '#ff2d55',
-  },
-  postTabText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#666',
-  },
-  postTabTextActive: {
-    color: '#fff',
-  },
-  postsCenter: {
-    alignItems: 'center',
-    paddingVertical: 24,
-  },
-  postsEmptyText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#aaa',
-  },
-  postItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(0,0,0,0.06)',
-  },
-  postItemLeft: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginRight: 8,
-  },
-  postTypeBadge: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 5,
-    flexShrink: 0,
-  },
-  postTypeText: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: '#fff',
-  },
-  postItemTitle: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#111',
-  },
-  postItemMeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flexShrink: 0,
-  },
-  postMetaDate: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#999',
-  },
-  postMetaLikes: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#e53935',
-  },
-  postMetaArrow: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#bbb',
-  },
-
-  /* 로그아웃 — 우측 하단 고정 */
-  logoutBtn: {
-    position: 'absolute',
-    bottom: 30,
-    right: 24,
-    borderWidth: 1,
-    borderColor: '#ff2d55',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  logoutText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#ff2d55',
-  },
+  overlay: { flex: 1, backgroundColor: 'rgba(30,20,60,0.45)', justifyContent: 'center', padding: 24 },
+  sheet: { backgroundColor: '#fff', borderRadius: 24, padding: 20, gap: 14 },
+  avatarGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center' },
+  avatarChoice: { width: 84, height: 84, borderRadius: 42, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: 'transparent' },
+  avatarChoiceOn: { borderColor: MK.primary },
 });

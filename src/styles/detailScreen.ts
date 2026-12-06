@@ -1,13 +1,13 @@
-// 게시글 상세(읽기) 화면 공유 스타일 — board_minimal.jsx ReadScreen 디자인 반영
-// 철학: 리스트와 동일하게 시스템 고딕 + 무채색 기본.
-// 픽셀 접점은 헤더의 pixfont 타이틀 + pixbox 뒤로가기뿐.
+// 게시글 상세(읽기) 화면 공유 스타일 — 2026-12 파스텔 리뉴얼
+// 읽는 화면은 무늬 없이 깔끔하게: 연보라 배경 위 흰 본문 카드 + 둥근 버튼.
 import { Platform, StyleSheet } from 'react-native';
-import { PIX, FONT } from '../theme/arcade';
+import { MK, FONT, SHADOW } from '../theme/arcade';
 
-const MIN_INK = '#171717';
-const MIN_SUB = '#8A8A8E';
-const MIN_LINE = '#ECECEC';
-const MIN_BG = '#FAFAF9';
+const PIX = { ink: MK.primary, accent: MK.pink };
+const MIN_INK = MK.ink;
+const MIN_SUB = MK.sub;
+const MIN_LINE = MK.line;
+const MIN_BG = MK.bg;
 
 export const DETAIL_COLORS = {
   bg: MIN_BG,
@@ -32,55 +32,52 @@ export const detailStyles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
     borderBottomColor: MIN_LINE,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 8,
   },
   backBox: {
-    width: 34,
-    height: 34,
-    backgroundColor: PIX.ink,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#F1EEFF',
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
-    ...Platform.select({
-      ios: { shadowColor: PIX.ink, shadowOffset: { width: 2, height: 2 }, shadowOpacity: 1, shadowRadius: 0 },
-      android: { elevation: 2 },
-    }),
   },
   backIcon: {
-    fontFamily: FONT.pixEN,
-    fontSize: 13,
-    color: '#FFFFFF',
+    fontSize: 28,
+    lineHeight: 30,
+    marginTop: -2,
+    color: MK.primary,
   },
   headerTitle: {
-    fontFamily: FONT.pixKR,
-    fontSize: 14,
-    color: PIX.ink,
+    fontFamily: FONT.kr,
+    fontSize: 19,
+    color: MK.ink,
     flex: 1,
   },
-  headerRight: { width: 34 },
+  headerRight: { width: 40 },
 
   /* ── 상태 ── */
   center: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 10 },
-  errorText: { fontSize: 14, fontWeight: '600' as const, color: '#E53935' },
+  errorText: { fontSize: 14, fontWeight: '600' as const, color: MK.danger },
 
   /* ── 스크롤 본문 영역 ── */
   scroll: { flex: 1 },
-  scrollContent: { paddingHorizontal: 20, paddingTop: 22, paddingBottom: 100 },
+  scrollContent: { margin: 14, paddingHorizontal: 20, paddingTop: 22, paddingBottom: 28, borderRadius: 22, backgroundColor: '#FFFFFF', ...SHADOW },
 
   /* ── 제목 ── */
   title: {
-    fontWeight: '800' as const,
-    fontSize: 20,
+    fontFamily: FONT.kr,
+    fontSize: 22,
     color: MIN_INK,
-    lineHeight: 28,
+    lineHeight: 30,
   },
   titleSerif: {
-    fontWeight: '800' as const,
-    fontSize: 20,
+    fontFamily: FONT.kr,
+    fontSize: 22,
     color: MIN_INK,
-    lineHeight: 28,
-    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
+    lineHeight: 30,
   },
 
   /* ── 작성자 · 날짜 ── */
@@ -103,32 +100,31 @@ export const detailStyles = StyleSheet.create({
   /* ── 본문 텍스트 ── */
   body: {
     fontSize: 16,
-    color: '#2B2B2B',
+    color: '#2E2A40',
     lineHeight: 27, // ~1.7 ratio
   },
   bodySerif: {
     fontSize: 16,
-    color: '#2B2B2B',
+    color: '#2E2A40',
     lineHeight: 27,
-    fontFamily: Platform.OS === 'ios' ? 'Georgia' : 'serif',
   },
 
   /* ── 이미지 ── */
   image: {
     width: '100%' as const,
     aspectRatio: 4 / 3,
-    borderRadius: 10,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: MIN_LINE,
-    backgroundColor: '#F0F0F0',
+    backgroundColor: '#F1EEFF',
     marginTop: 18,
   },
 
   /* ── 말머리 칩 ── */
   tag: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 10,
     alignSelf: 'flex-start' as const,
     marginBottom: 8,
   },
@@ -140,8 +136,8 @@ export const detailStyles = StyleSheet.create({
   /* ── 댓글 섹션 ── */
   cmtSection: { marginTop: 30 },
   cmtHeader: {
-    fontWeight: '700' as const,
-    fontSize: 13.5,
+    fontFamily: FONT.kr,
+    fontSize: 16,
     color: MIN_INK,
     marginBottom: 12,
   },
@@ -199,7 +195,7 @@ export const detailStyles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 24,
-    backgroundColor: '#F5F5F4',
+    backgroundColor: '#F1EEFF',
   },
   bottomActionText: {
     fontSize: 20,
@@ -219,7 +215,7 @@ export const detailStyles = StyleSheet.create({
   },
   bottomDeleteText: {
     fontSize: 13,
-    color: '#E53935',
+    color: MK.danger,
     fontWeight: '700' as const,
   },
 
@@ -236,29 +232,26 @@ export const detailStyles = StyleSheet.create({
   },
   inputField: {
     flex: 1,
-    height: 40,
+    height: 44,
     backgroundColor: MIN_BG,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: MIN_LINE,
-    paddingHorizontal: 14,
+    borderRadius: 22,
+    borderWidth: 1.5,
+    borderColor: '#E4DFF5',
+    paddingHorizontal: 16,
     fontSize: 14,
     color: MIN_INK,
   },
   inputSend: {
-    backgroundColor: PIX.ink,
+    backgroundColor: MK.primary,
     paddingHorizontal: 14,
     paddingVertical: 9,
+    borderRadius: 18,
     alignItems: 'center' as const,
     minWidth: 52,
-    ...Platform.select({
-      ios: { shadowColor: PIX.ink, shadowOffset: { width: 2, height: 2 }, shadowOpacity: 1, shadowRadius: 0 },
-      android: { elevation: 2 },
-    }),
   },
   inputSendText: {
-    fontFamily: FONT.pixKR,
-    fontSize: 13,
+    fontFamily: FONT.kr,
+    fontSize: 14,
     color: '#FFFFFF',
   },
   inputSendDisabled: { opacity: 0.4 },
@@ -267,11 +260,8 @@ export const detailStyles = StyleSheet.create({
   anonToggle: {
     paddingHorizontal: 10,
     paddingVertical: 6,
-    backgroundColor: PIX.ink,
-    ...Platform.select({
-      ios: { shadowColor: PIX.ink, shadowOffset: { width: 1, height: 1 }, shadowOpacity: 1, shadowRadius: 0 },
-      android: { elevation: 1 },
-    }),
+    borderRadius: 14,
+    backgroundColor: MK.primary,
   },
   anonToggleOff: {
     backgroundColor: '#FFFFFF',
@@ -279,8 +269,8 @@ export const detailStyles = StyleSheet.create({
     borderColor: MIN_LINE,
   },
   anonToggleText: {
-    fontFamily: FONT.pixKR,
-    fontSize: 11,
+    fontFamily: FONT.kr,
+    fontSize: 12,
     color: '#FFFFFF',
   },
   anonToggleTextOff: {
@@ -288,6 +278,6 @@ export const detailStyles = StyleSheet.create({
   },
 
   /* ── 별점 (독후감 전용) ── */
-  stars: { fontSize: 11, color: '#D8A400', letterSpacing: -1 },
+  stars: { fontSize: 20, color: '#F2B700', letterSpacing: 1 },
   starsEmpty: { color: '#E0E0E0' },
 });

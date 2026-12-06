@@ -9,6 +9,7 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
 import AnimatedBackground from '../components/AnimatedBackground';
+import { MK, FONT, SHADOW } from '../theme/arcade';
 
 type Nav = StackNavigationProp<MainStackParamList>;
 
@@ -123,15 +124,15 @@ export default function MangaListScreen() {
 
   return (
     <View style={styles.root}>
-      <AnimatedBackground bgColor="#fff9e6" textColor="#f4a261" />
+      <AnimatedBackground soft />
 
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
 
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-            <Text style={styles.backText}>← 뒤로</Text>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} accessibilityLabel="뒤로">
+            <Text style={styles.backText}>‹</Text>
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>📖 4컷 만화</Text>
+          <Text style={styles.headerTitle}>4컷 만화</Text>
           <View style={styles.headerRight} />
         </View>
 
@@ -177,58 +178,52 @@ export default function MangaListScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#fff9e6' },
+  root: { flex: 1, backgroundColor: MK.bg },
   safe: { flex: 1, backgroundColor: 'transparent' },
 
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: 'rgba(255,255,255,0.75)',
-    borderBottomWidth: 1.5,
-    borderBottomColor: 'rgba(0,0,0,0.15)',
-    paddingHorizontal: 14,
+    gap: 8,
+    backgroundColor: 'rgba(255,255,255,0.85)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(75,63,140,0.08)',
+    paddingHorizontal: 12,
     paddingVertical: 10,
   },
-  backBtn: { width: 60 },
-  backText: { fontSize: 14, fontWeight: '900', color: '#ff2d55' },
-  headerTitle: { fontSize: 18, fontWeight: '900', color: '#000', letterSpacing: 0.5 },
-  headerRight: { width: 60 },
+  backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F1EEFF', alignItems: 'center', justifyContent: 'center' },
+  backText: { fontSize: 28, lineHeight: 30, marginTop: -2, color: MK.primary },
+  headerTitle: { flex: 1, fontFamily: FONT.kr, fontSize: 20, color: MK.ink },
+  headerRight: { width: 0 },
 
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
   errorEmoji: { fontSize: 48 },
-  errorText: { fontSize: 14, fontWeight: '700', color: '#ff2d55', textAlign: 'center' },
+  errorText: { fontSize: 14, fontWeight: '700', color: MK.danger, textAlign: 'center' },
   emptyEmoji: { fontSize: 48 },
-  emptyText: { fontSize: 14, fontWeight: '700', color: '#888' },
+  emptyText: { fontFamily: FONT.kr, fontSize: 17, color: MK.ink },
 
   list: { padding: LIST_PADDING, paddingBottom: 32 },
   row: { gap: COLUMN_GAP, marginBottom: COLUMN_GAP },
 
   card: {
     width: CARD_WIDTH,
-    backgroundColor: 'rgba(255,255,255,0.88)',
-    borderRadius: 14,
-    borderWidth: 2,
-    borderColor: '#000',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 3, height: 3 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 4,
+    ...SHADOW,
   },
   thumbWrap: { width: '100%', aspectRatio: 4 / 3 },
   thumb: { width: '100%', height: '100%' },
   thumbPlaceholder: {
     width: '100%', height: '100%',
-    backgroundColor: '#ffe4ec',
+    backgroundColor: MK.yellow,
     alignItems: 'center', justifyContent: 'center',
   },
   thumbEmoji: { fontSize: 40 },
   info: { padding: 10, gap: 3 },
-  cardTitle: { fontSize: 13, fontWeight: '900', color: '#000', lineHeight: 18 },
-  author: { fontSize: 11, fontWeight: '600', color: '#777' },
-  likes: { fontSize: 11, fontWeight: '700', color: '#ff2d55', marginTop: 2 },
+  cardTitle: { fontFamily: FONT.kr, fontSize: 15, color: MK.ink, lineHeight: 20 },
+  author: { fontSize: 11, fontWeight: '600', color: MK.sub },
+  likes: { fontSize: 11, fontWeight: '700', color: MK.pinkInk, marginTop: 2 },
 
   /* 스켈레톤 */
   skelGrid: {
@@ -237,16 +232,16 @@ const styles = StyleSheet.create({
   },
   skelThumb: {
     width: '100%', aspectRatio: 4 / 3,
-    backgroundColor: '#f0e0c0', borderRadius: 4,
+    backgroundColor: '#ECE6FA', borderRadius: 4,
   },
   skelTitle: {
     height: 12, width: '70%',
-    backgroundColor: '#f0e0c0', borderRadius: 4,
+    backgroundColor: '#ECE6FA', borderRadius: 4,
     marginHorizontal: 10, marginTop: 10,
   },
   skelSub: {
     height: 10, width: '40%',
-    backgroundColor: '#f0e0c0', borderRadius: 4,
+    backgroundColor: '#ECE6FA', borderRadius: 4,
     marginHorizontal: 10, marginTop: 6, marginBottom: 10,
   },
 

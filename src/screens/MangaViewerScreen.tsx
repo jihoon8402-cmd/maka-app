@@ -9,16 +9,18 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
 import { showReportDialog } from '../utils/report';
-import { PIX, FONT } from '../theme/arcade';
+import { MK, FONT, SHADOW } from '../theme/arcade';
+import { MASCOT } from '../theme/mascot';
+import { ReadHeader, AuthorRow, ReactionRow, readStyles as r } from '../components/Read';
 
 type Nav   = StackNavigationProp<MainStackParamList>;
 type Route = RouteProp<MainStackParamList, 'MangaViewer'>;
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
-const MIN_INK = '#171717';
-const MIN_LINE = '#ECECEC';
-const MIN_SUB = '#8A8A8E';
-const MIN_BG = '#FAFAF9';
+const MIN_INK = MK.ink;
+const MIN_LINE = MK.line;
+const MIN_SUB = MK.sub;
+const MIN_BG = MK.bg;
 
 interface MangaDetail {
   id: string;
@@ -85,67 +87,35 @@ export default function MangaViewerScreen() {
   }
 
   return (
-    <View style={styles.root}>
-      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <View style={r.root}>
+      <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
+        <ReadHeader board="4컷 만화" color="#FFE08A" onBack={() => navigation.goBack()} />
 
-        {/* 헤더 */}
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBox}>
-            <Text style={styles.backIcon}>◀</Text>
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>글 읽기</Text>
-        </View>
-
-        {loading && (
-          <View style={styles.center}>
-            <ActivityIndicator size="large" color={MIN_INK} />
-          </View>
-        )}
-
-        {!loading && error && (
-          <View style={styles.center}>
-            <Text style={styles.errorText}>{error}</Text>
-          </View>
-        )}
+        {loading && <View style={styles.center}><ActivityIndicator size="large" color={MK.primary} /></View>}
+        {!loading && error && <View style={styles.center}><Text style={styles.errorText}>{error}</Text></View>}
 
         {!loading && manga && (
-          <>
-            <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}
-              showsVerticalScrollIndicator={false}>
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={r.content} showsVerticalScrollIndicator={false}>
+            <Text style={[r.title, { marginTop: 0 }]}>{manga.title}</Text>
+            <AuthorRow name={manga.author} date="마카 만화" />
 
-              <Text style={styles.title}>{manga.title}</Text>
-              <Text style={styles.meta}>✏️ {manga.author}</Text>
-
-              <View style={styles.divider} />
-
+            <View style={{ marginTop: 20, gap: 12 }}>
               {manga.images.length > 0 ? (
                 manga.images.map((uri, idx) => (
                   <Image key={idx} source={{ uri }} style={styles.comicImage} resizeMode="contain" />
                 ))
               ) : (
                 <View style={styles.noImage}>
-                  <Text style={{ fontSize: 48 }}>🖼️</Text>
-                  <Text style={{ fontSize: 14, color: MIN_SUB }}>이미지가 없어요</Text>
+                  <Image source={MASCOT.comic} style={{ width: 120, height: 120 }} resizeMode="contain" />
+                  <Text style={{ fontSize: 14, color: MK.sub }}>아직 그림이 올라오지 않았어요</Text>
                 </View>
               )}
-            </ScrollView>
-
-            {/* 하단 바 */}
-            <View style={styles.bottomBar}>
-              <TouchableOpacity style={styles.bottomAction} onPress={handleLike} disabled={liked}>
-                <Text style={styles.bottomActionText}>{liked ? '♥' : '♡'}</Text>
-                <Text style={styles.bottomActionBold}>{likeCount}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.bottomReport}
-                onPress={isAdmin ? handleDelete : handleReport}>
-                <Text style={isAdmin ? styles.bottomDeleteText : styles.bottomReportText}>
-                  {isAdmin ? '삭제' : '⚑ 신고'}
-                </Text>
-              </TouchableOpacity>
             </View>
-          </>
-        )}
 
+            <ReactionRow liked={liked} likeCount={likeCount} onLike={handleLike}
+              isAdmin={isAdmin} onReport={handleReport} onDelete={handleDelete} />
+          </ScrollView>
+        )}
       </SafeAreaView>
     </View>
   );
@@ -159,19 +129,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center',
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 1, borderBottomColor: MIN_LINE,
-    paddingHorizontal: 16, paddingVertical: 14, gap: 10,
+    paddingHorizontal: 12, paddingVertical: 10, gap: 8,
   },
   backBox: {
-    width: 34, height: 34,
-    backgroundColor: PIX.ink,
+    width: 40, height: 40, borderRadius: 20,
+    backgroundColor: '#F1EEFF',
     alignItems: 'center', justifyContent: 'center',
-    ...Platform.select({
-      ios: { shadowColor: PIX.ink, shadowOffset: { width: 2, height: 2 }, shadowOpacity: 1, shadowRadius: 0 },
-      android: { elevation: 2 },
-    }),
   },
-  backIcon: { fontFamily: FONT.pixEN, fontSize: 13, color: '#FFFFFF' },
-  headerTitle: { fontFamily: FONT.pixKR, fontSize: 14, color: PIX.ink, flex: 1 },
+  backIcon: { fontSize: 28, lineHeight: 30, marginTop: -2, color: MK.primary },
+  headerTitle: { fontFamily: FONT.kr, fontSize: 19, color: MK.ink, flex: 1 },
 
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 },
   errorText: { fontSize: 14, fontWeight: '600', color: '#E53935' },
@@ -179,18 +145,17 @@ const styles = StyleSheet.create({
   scroll: { flex: 1 },
   scrollContent: { paddingHorizontal: 20, paddingTop: 22, paddingBottom: 100 },
 
-  title: { fontWeight: '800', fontSize: 20, color: MIN_INK, lineHeight: 28 },
+  title: { fontFamily: FONT.kr, fontSize: 22, color: MIN_INK, lineHeight: 30 },
   meta: { fontSize: 12.5, color: MIN_SUB, marginTop: 10 },
   divider: { height: 1, backgroundColor: MIN_LINE, marginVertical: 18 },
 
   comicImage: {
-    width: SCREEN_WIDTH - 40,
-    height: (SCREEN_WIDTH - 40) * (4 / 3),
-    backgroundColor: '#fff',
-    borderRadius: 4,
-    marginBottom: 4,
+    width: SCREEN_WIDTH - 44,
+    height: (SCREEN_WIDTH - 44) * (4 / 3),
+    backgroundColor: '#FAF9FF',
+    borderRadius: 16,
   },
-  noImage: { height: 240, alignItems: 'center', justifyContent: 'center', gap: 10 },
+  noImage: { height: 240, alignItems: 'center', justifyContent: 'center', gap: 10, borderRadius: 18, backgroundColor: '#FFF9E6' },
 
   bottomBar: {
     backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: MIN_LINE,

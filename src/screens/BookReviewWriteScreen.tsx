@@ -10,6 +10,7 @@ import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
 import { checkContent } from '../utils/contentFilter';
+import { writeStyles } from '../styles/writeScreen';
 
 type Nav = StackNavigationProp<MainStackParamList>;
 
@@ -107,42 +108,4 @@ export default function BookReviewWriteScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#2d4a1e' },
-  safe: { flex: 1, backgroundColor: 'transparent' },
-  header: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    backgroundColor: 'rgba(255,255,255,0.07)',
-    borderBottomWidth: 1.5, borderBottomColor: 'rgba(255,255,255,0.1)',
-    paddingHorizontal: 14, paddingVertical: 10,
-  },
-  cancelBtn: { width: 52 },
-  cancelText: { fontSize: 14, fontWeight: '700', color: '#81c784' },
-  headerTitle: { fontSize: 17, fontWeight: '900', color: '#fff' },
-  submitBtn: {
-    backgroundColor: '#388e3c', paddingHorizontal: 16, paddingVertical: 6,
-    borderRadius: 8, borderWidth: 2, borderColor: '#fff', minWidth: 52, alignItems: 'center',
-  },
-  submitText: { fontSize: 14, fontWeight: '900', color: '#fff' },
-  scroll: { padding: 18, gap: 20 },
-  errorBox: { backgroundColor: 'rgba(239,154,154,0.12)', borderRadius: 8,
-    borderWidth: 1.5, borderColor: '#ef9a9a', padding: 12 },
-  errorText: { fontSize: 13, fontWeight: '700', color: '#ef9a9a' },
-  field: { gap: 8 },
-  label: { fontSize: 13, fontWeight: '800', color: '#a5d6a7' },
-  req: { color: '#ef9a9a' }, opt: { fontSize: 12, fontWeight: '600', color: '#4a7a46' },
-  starRow: { flexDirection: 'row', gap: 6 },
-  starBtn: { fontSize: 30 },
-  input: {
-    height: 48, backgroundColor: 'rgba(255,255,255,0.08)',
-    borderRadius: 10, borderWidth: 1.5, borderColor: 'rgba(102,187,106,0.3)',
-    paddingHorizontal: 14, fontSize: 14, fontWeight: '600', color: '#fff',
-  },
-  textarea: {
-    minHeight: 180, backgroundColor: 'rgba(255,255,255,0.08)',
-    borderRadius: 10, borderWidth: 1.5, borderColor: 'rgba(102,187,106,0.3)',
-    paddingHorizontal: 14, paddingVertical: 12,
-    fontSize: 14, fontWeight: '500', color: '#fff', lineHeight: 22,
-  },
-  counter: { fontSize: 11, fontWeight: '600', color: '#4a7a46', textAlign: 'right' },
-});
+const styles = writeStyles;

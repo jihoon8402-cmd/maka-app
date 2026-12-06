@@ -1,10 +1,11 @@
-import React, { useState, useCallback } from 'react';
-import { View, Text, TouchableOpacity, FlatList, ActivityIndicator, Platform, StyleSheet } from 'react-native';
+import React, { useState, useCallback, useMemo } from 'react';
+import { View, Text, TouchableOpacity, FlatList, ActivityIndicator, Platform, StyleSheet, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
+import AnimatedBackground from '../components/AnimatedBackground';
 import { listStyles as s, LIST_COLORS, BOARD_SIG } from '../styles/listScreen';
 
 type Nav = StackNavigationProp<MainStackParamList>;
@@ -24,7 +25,10 @@ function timeAgo(iso: string): string {
   if (mins < 60) return `${mins}분 전`;
   const hours = Math.floor(mins / 60);
   if (hours < 24) return `${hours}시간 전`;
-  return `${Math.floor(hours / 24)}일 전`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}일 전`;
+  const d = new Date(iso);
+  return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
 }
 
 export default function BookReviewScreen() {
@@ -32,6 +36,11 @@ export default function BookReviewScreen() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const shown = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return q ? reviews.filter(r => r.book_title.toLowerCase().includes(q) || (r.one_line ?? '').toLowerCase().includes(q)) : reviews;
+  }, [reviews, search]);
 
   useFocusEffect(useCallback(() => { fetchReviews(); }, []));
 
@@ -55,8 +64,9 @@ export default function BookReviewScreen() {
             {'★'.repeat(safeRating)}
             <Text style={local.starsEmpty}>{'★'.repeat(5 - safeRating)}</Text>
           </Text>
-          <Text style={[s.itemTitle, { fontFamily: SERIF }]} numberOfLines={1}>{item.book_title}</Text>
+          <Text style={s.itemTitle} numberOfLines={1}>{item.book_title}</Text>
         </View>
+        {!!item.one_line && <Text style={s.preview} numberOfLines={2}>“{item.one_line}”</Text>}
         <View style={s.row2}>
           <View style={s.metaLeft}>
             <Text style={s.metaText}>{item.profiles[0]?.nickname ?? '익명'}</Text>
@@ -65,7 +75,6 @@ export default function BookReviewScreen() {
           </View>
           <View style={s.statsRight}>
             <Text style={s.statLabel}>♡ {item.likes ?? 0}</Text>
-            <Text style={s.statLabel}>💬 0</Text>
           </View>
         </View>
       </TouchableOpacity>
@@ -74,20 +83,25 @@ export default function BookReviewScreen() {
 
   return (
     <View style={s.root}>
+      <AnimatedBackground soft />
       <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
         <View style={s.header}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={s.backBox}>
-            <Text style={s.backIcon}>◀</Text>
+            <Text style={s.backIcon}>‹</Text>
           </TouchableOpacity>
-          <Text style={s.headerTitle}>독후감 & 책</Text>
+          <Text style={s.headerTitle}>독후감</Text>
+        </View>
+        <View style={[s.searchWrap, { paddingBottom: 8 }]}>
+          <TextInput style={s.searchInput} placeholder="책 제목으로 찾기" placeholderTextColor={LIST_COLORS.meta}
+            value={search} onChangeText={setSearch} returnKeyType="search" />
         </View>
         {loading && <View style={s.center}><ActivityIndicator size="large" color={LIST_COLORS.ink} /></View>}
         {!loading && error && <View style={s.center}><Text style={s.errorText}>{error}</Text></View>}
-        {!loading && !error && reviews.length === 0 && (
-          <View style={s.center}><Text style={s.emptyText}>첫 독후감을 남겨봐요!</Text></View>
+        {!loading && !error && shown.length === 0 && (
+          <View style={s.center}><Text style={s.emptyText}>{search ? '찾는 책이 없어요' : '첫 독후감을 남겨봐요!'}</Text></View>
         )}
-        {!loading && !error && reviews.length > 0 && (
-          <FlatList data={reviews} keyExtractor={i => i.id} renderItem={renderItem}
+        {!loading && !error && shown.length > 0 && (
+          <FlatList data={shown} keyExtractor={i => i.id} renderItem={renderItem}
             contentContainerStyle={s.list} showsVerticalScrollIndicator={false}
             onRefresh={fetchReviews} refreshing={loading} />
         )}

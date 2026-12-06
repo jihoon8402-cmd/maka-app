@@ -20,32 +20,16 @@ import MangaViewerScreen   from '../screens/MangaViewerScreen';
 import GameTipsScreen      from '../screens/GameTipsScreen';
 import GameTipDetailScreen from '../screens/GameTipDetailScreen';
 import GameTipWriteScreen  from '../screens/GameTipWriteScreen';
-import FashionScreen       from '../screens/FashionScreen';
-import FashionDetailScreen from '../screens/FashionDetailScreen';
-import FashionUploadScreen from '../screens/FashionUploadScreen';
 import WorryScreen         from '../screens/WorryScreen';
 import WorryDetailScreen   from '../screens/WorryDetailScreen';
 import WorryWriteScreen    from '../screens/WorryWriteScreen';
-import HotplaceScreen      from '../screens/HotplaceScreen';
-import HotplaceDetailScreen from '../screens/HotplaceDetailScreen';
-import GameFriendsScreen      from '../screens/GameFriendsScreen';
-import GameFriendDetailScreen from '../screens/GameFriendDetailScreen';
-import GameFriendWriteScreen  from '../screens/GameFriendWriteScreen';
-import TMIScreen              from '../screens/TMIScreen';
 import BookReviewScreen       from '../screens/BookReviewScreen';
 import BookReviewDetailScreen from '../screens/BookReviewDetailScreen';
 import BookReviewWriteScreen  from '../screens/BookReviewWriteScreen';
 import TipsScreen             from '../screens/TipsScreen';
 import TipDetailScreen        from '../screens/TipDetailScreen';
 import TipWriteScreen         from '../screens/TipWriteScreen';
-import YoutubeScreen          from '../screens/YoutubeScreen';
-import YoutubeWriteScreen     from '../screens/YoutubeWriteScreen';
-
-// 플레이스홀더
-import {
-  ComicScreen, GameTipScreen,
-  FoodScreen, MoneyTipScreen, MinecraftScreen, FriendsScreen,
-} from '../screens/PlaceholderScreens';
+import ComingSoonScreen       from '../screens/ComingSoonScreen';
 
 const Auth = createStackNavigator<AuthStackParamList>();
 const Main = createStackNavigator<MainStackParamList>();
@@ -66,48 +50,29 @@ function MainNavigator() {
       <Main.Screen name="MainTabs" component={TabNavigator} />
 
       {/* 상세 · 작성 화면 (탭 위에 push) */}
-      <Main.Screen name="Comic"   component={ComicScreen} />
-
       <Main.Screen name="MangaList"   component={MangaListScreen} />
       <Main.Screen name="MangaViewer" component={MangaViewerScreen} />
 
-      <Main.Screen name="GameTip"       component={GameTipScreen} />
       <Main.Screen name="GameTips"      component={GameTipsScreen} />
       <Main.Screen name="GameTipDetail" component={GameTipDetailScreen} />
       <Main.Screen name="GameTipWrite"  component={GameTipWriteScreen} />
 
+      {/* 자유 이야기 (예전 고민 털어놓기 + TMI) */}
       <Main.Screen name="Worry"       component={WorryScreen} />
       <Main.Screen name="WorryDetail" component={WorryDetailScreen} />
       <Main.Screen name="WorryWrite"  component={WorryWriteScreen} />
-
-      <Main.Screen name="Fashion"       component={FashionScreen} />
-      <Main.Screen name="FashionDetail" component={FashionDetailScreen} />
-      <Main.Screen name="FashionUpload" component={FashionUploadScreen} />
-
-      <Main.Screen name="Roblox"           component={GameFriendsScreen} />
-      <Main.Screen name="GameFriendDetail" component={GameFriendDetailScreen} />
-      <Main.Screen name="GameFriendWrite"  component={GameFriendWriteScreen} />
-
-      <Main.Screen name="Hotplace"       component={HotplaceScreen} />
-      <Main.Screen name="HotplaceDetail" component={HotplaceDetailScreen} />
-
-      <Main.Screen name="TMI" component={TMIScreen} />
 
       <Main.Screen name="BookReview"       component={BookReviewScreen} />
       <Main.Screen name="BookReviewDetail" component={BookReviewDetailScreen} />
       <Main.Screen name="BookReviewWrite"  component={BookReviewWriteScreen} />
 
+      {/* 상식 · 꿀팁 (예전 흔한 꿀팁) */}
       <Main.Screen name="HoneyTip"  component={TipsScreen} />
       <Main.Screen name="TipDetail" component={TipDetailScreen} />
       <Main.Screen name="TipWrite"  component={TipWriteScreen} />
 
-      <Main.Screen name="YoutubePick"  component={YoutubeScreen} />
-      <Main.Screen name="YoutubeWrite" component={YoutubeWriteScreen} />
-
-      <Main.Screen name="Food"      component={FoodScreen} />
-      <Main.Screen name="MoneyTip"  component={MoneyTipScreen} />
-      <Main.Screen name="Minecraft" component={MinecraftScreen} />
-      <Main.Screen name="Friends"   component={FriendsScreen} />
+      {/* 아직 없는 카드 (퀴즈 · 오늘의 한 줄 · 밸런스) */}
+      <Main.Screen name="ComingSoon" component={ComingSoonScreen} />
     </Main.Navigator>
   );
 }
@@ -146,9 +111,9 @@ export default function AppNavigator() {
 
 const splash = StyleSheet.create({
   root: {
-    flex: 1, backgroundColor: '#e0fdf4',
+    flex: 1, backgroundColor: '#F4F1FF',
     alignItems: 'center', justifyContent: 'center', gap: 4,
   },
-  title: { fontSize: 52, fontWeight: '900', color: '#000', letterSpacing: 6 },
-  sub:   { fontSize: 16, fontWeight: '600', color: '#555', letterSpacing: 4 },
+  title: { fontFamily: 'Fredoka', fontSize: 52, color: '#4B3F8C', letterSpacing: 6 },
+  sub:   { fontFamily: 'Jua', fontSize: 18, color: '#5E5780', letterSpacing: 4 },
 });

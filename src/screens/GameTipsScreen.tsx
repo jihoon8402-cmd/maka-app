@@ -5,6 +5,7 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
+import AnimatedBackground from '../components/AnimatedBackground';
 import { listStyles as s, LIST_COLORS, CAT_COLORS, chipInk } from '../styles/listScreen';
 import { FONT } from '../theme/arcade';
 
@@ -16,7 +17,7 @@ const OFFICIAL_BG = '#FFF8E1';
 const OFFICIAL_BORDER = '#FFD54F';
 const OFFICIAL_BADGE_BG = '#FFD54F';
 const OFFICIAL_BADGE_TEXT = '#5C4A00';
-const PIN_COLOR = '#E5533C';
+const PIN_COLOR = '#FF6F91';
 
 interface GameTip {
   id: string; title: string; game_name: string;
@@ -32,7 +33,10 @@ function timeAgo(iso: string): string {
   if (mins < 60) return `${mins}분 전`;
   const hours = Math.floor(mins / 60);
   if (hours < 24) return `${hours}시간 전`;
-  return `${Math.floor(hours / 24)}일 전`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}일 전`;
+  const d = new Date(iso);
+  return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
 }
 
 export default function GameTipsScreen() {
@@ -144,22 +148,23 @@ export default function GameTipsScreen() {
 
   return (
     <View style={s.root}>
+      <AnimatedBackground soft />
       <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
         <View style={s.header}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={s.backBox}>
-            <Text style={s.backIcon}>◀</Text>
+            <Text style={s.backIcon}>‹</Text>
           </TouchableOpacity>
-          <Text style={s.headerTitle}>게임 팁</Text>
+          <Text style={s.headerTitle}>게임 소식 · 팁</Text>
         </View>
-        <View style={local.searchWrap}>
-          <TextInput style={local.searchInput} placeholder="게임명 또는 제목 검색"
+        <View style={s.searchWrap}>
+          <TextInput style={s.searchInput} placeholder="게임명 또는 제목 검색"
             placeholderTextColor={LIST_COLORS.meta} value={search} onChangeText={setSearch} returnKeyType="search" />
         </View>
         <View style={s.tabWrap}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabScroll}>
             {TABS.map(tab => (
               <TouchableOpacity key={tab}
-                style={[s.tab, activeTab === tab && { borderBottomColor: CC[tab] ?? CC['전체'] }]}
+                style={[s.tab, activeTab === tab && { backgroundColor: CC[tab] ?? CC['전체'], borderColor: CC[tab] ?? CC['전체'] }]}
                 onPress={() => setActiveTab(tab)}>
                 <Text style={[s.tabText, activeTab === tab && s.tabTextActive]}>{tab}</Text>
               </TouchableOpacity>
