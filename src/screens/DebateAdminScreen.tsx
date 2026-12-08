@@ -12,19 +12,24 @@ import { appAlert } from '../components/Dialog';
 const INK = '#1F1B33', FAINT = '#8A84A8', TEAL = '#134B5F';
 type Draft = { id?: string; start_date: string; end_date: string; topic: string; description: string };
 
-export function AdminTabs({ active }: { active: 'balance' | 'debate' }) {
+export function AdminTabs({ active }: { active: 'line' | 'balance' | 'debate' }) {
   const navigation = useNavigation<any>();
+  const TABS = [
+    { k: 'line' as const, label: '한 줄·퀴즈', route: 'LineAdmin' },
+    { k: 'balance' as const, label: '밸런스', route: 'BalanceAdmin' },
+    { k: 'debate' as const, label: '토론', route: 'DebateAdmin' },
+  ];
   return (
     <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 18, paddingBottom: 6 }}>
-      {(['balance', 'debate'] as const).map(k => {
-        const on = k === active;
+      {TABS.map(t => {
+        const on = t.k === active;
         return (
           <TouchableOpacity
-            key={k}
-            onPress={() => { if (!on) navigation.replace(k === 'balance' ? 'BalanceAdmin' : 'DebateAdmin'); }}
-            style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: 16, backgroundColor: on ? INK : '#F4F2FA' }}
+            key={t.k}
+            onPress={() => { if (!on) navigation.replace(t.route); }}
+            style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 16, backgroundColor: on ? INK : '#F4F2FA' }}
           >
-            <Text style={{ fontSize: 13.5, fontWeight: '800', color: on ? '#fff' : '#5E5780' }}>{k === 'balance' ? '밸런스' : '토론'}</Text>
+            <Text style={{ fontSize: 13.5, fontWeight: '800', color: on ? '#fff' : '#5E5780' }}>{t.label}</Text>
           </TouchableOpacity>
         );
       })}
@@ -142,7 +147,7 @@ export default function DebateAdminScreen() {
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
         <View style={st.header}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={st.back} accessibilityLabel="뒤로"><Text style={st.backIcon}>‹</Text></TouchableOpacity>
-          <Text style={st.headerTitle}>질문 확인 (관리자)</Text>
+          <Text style={st.headerTitle}>주간 확인 (관리자)</Text>
         </View>
         <AdminTabs active="debate" />
 

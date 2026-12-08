@@ -121,7 +121,7 @@ export default function BalanceAdminScreen() {
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
         <View style={st.header}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={st.back} accessibilityLabel="뒤로"><Text style={st.backIcon}>‹</Text></TouchableOpacity>
-          <Text style={st.headerTitle}>질문 확인 (관리자)</Text>
+          <Text style={st.headerTitle}>주간 확인 (관리자)</Text>
         </View>
         <AdminTabs active="balance" />
 

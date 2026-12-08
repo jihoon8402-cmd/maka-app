@@ -1,9 +1,9 @@
 # MAKA 프로젝트 핸드오프 문서
 
-> 마지막 업데이트: 2026-07-26
+> 마지막 업데이트: 2026-12-08
 > 작업 브랜치: `main`
-> 최신 커밋(푸시 완료): `b8ba192` — D3 디자인 대규모 업데이트
-> 미커밋 변경: 없음 (클린 상태)
+> 최신 커밋(푸시 완료): `4c5e7f7` — 밸런스 게임·토론 추가, 앱 전용 알림/확인 창으로 교체
+> 미커밋 변경: 있음 (LineScreen, daily.ts, SQL 2개 — 미트래킹 상태)
 
 ---
 
@@ -15,7 +15,7 @@
 | 타겟 | 10대 초등~고등학생 |
 | 스택 | React Native + Expo SDK 54 + React 19 + TypeScript |
 | 백엔드 | Supabase (Auth, DB, Storage, RPC) |
-| 디자인 | 픽셀 아케이드 테마 (NeoDunggeunmo 폰트) |
+| 디자인 | **파스텔 테마** (연보라 배경, 둥근 카드) — 2026-12 리뉴얼 |
 | 아키텍처 | New Architecture 활성화 (`newArchEnabled: true`) |
 
 ---
@@ -25,143 +25,130 @@
 ```
 src/
 ├── components/
-│   ├── AnimatedBackground.tsx   # 대각선 MAKA 마퀴 + 하늘 그라데이션 배경
-│   ├── CardGrid.tsx             # 홈 불규칙 그리드 (9개 카드 + 광고 슬롯)
-│   ├── MangaCard.tsx            # 만화 카드 컴포넌트
+│   ├── AnimatedBackground.tsx   # 흐르는 MAKA 글씨 + 연보라 배경
+│   ├── CardGrid.tsx             # 홈 불규칙 그리드 (마스코트 카드)
+│   ├── Dialog.tsx               # 앱 전용 확인/알림 다이얼로그
+│   ├── Read.tsx                 # 읽기 전용 콘텐츠 뷰어
+│   ├── Toast.tsx                # 토스트 알림
 │   └── pixel/
 │       ├── PixBox.tsx           # 픽셀 박스 컴포넌트
-│       ├── PixIcon.tsx          # 픽셀 아이콘 (9종 카드 + 코인/펜 등)
-│       └── index.ts             # 리-익스포트
+│       ├── PixIcon.tsx          # 픽셀 아이콘
+│       └── index.ts
 ├── navigation/
 │   ├── AppNavigator.tsx         # Auth/Main 분기
 │   ├── TabNavigator.tsx         # 하단 탭 (홈/인기/글쓰기/마이)
 │   └── types.ts                 # 네비게이션 타입 정의
 ├── screens/
-│   ├── HomeScreen.tsx           # 홈 (HUD + CardGrid + 공지 마퀴)
+│   ├── HomeScreen.tsx           # 홈 (마스코트 카드 그리드)
 │   ├── PopularScreen.tsx        # 인기 탭
-│   ├── ProfileScreen.tsx        # 마이 프로필
+│   ├── ProfileScreen.tsx        # 마이 프로필 (배지/아바타)
+│   ├── ComingSoonScreen.tsx     # "준비 중" 범용 화면
 │   ├── auth/
 │   │   ├── LoginScreen.tsx
 │   │   └── SignUpScreen.tsx
-│   ├── [게시판]Screen.tsx       # 목록 화면 (아래 "게시판 구조" 참조)
-│   ├── [게시판]DetailScreen.tsx # 상세 화면
-│   └── [게시판]WriteScreen.tsx  # 글쓰기 화면
+│   ├── 게시판 화면 (아래 "게시판 구조" 참조)
+│   └── LineScreen.tsx           # (미커밋) 한줄 퀴즈
 ├── services/
 │   ├── supabase.ts              # Supabase 클라이언트
-│   └── youtube.ts               # YouTube 트렌딩 자동 수집
+│   ├── balance.ts               # 밸런스 게임 API
+│   ├── debate.ts                # 토론 API
+│   ├── feed.ts                  # 피드 API
+│   ├── profile.ts               # 프로필 API
+│   └── daily.ts                 # (미커밋) 데일리 서비스
 ├── styles/
-│   ├── listScreen.ts            # 게시판 공유 스타일 + CAT_COLORS + chipInk()
+│   ├── listScreen.ts            # 게시판 공유 스타일 + CAT_COLORS
 │   ├── detailScreen.ts          # 상세 화면 공유 스타일
-│   └── theme.ts                 # (레거시, arcade.ts로 이전됨)
+│   └── writeScreen.ts           # 글쓰기 공유 스타일
 ├── theme/
-│   └── arcade.ts                # PIX 컬러팔레트, FONT, ICON_MAP
+│   ├── arcade.ts                # MK 파스텔 컬러, FONT, SHADOW
+│   ├── badges.ts                # 배지 정의
+│   └── mascot.ts                # 마스코트 이미지 매핑
 └── utils/
     ├── contentFilter.ts         # 금칙어/유해 콘텐츠 필터
-    └── report.ts                # 신고 유틸
+    ├── report.ts                # 신고 유틸
+    └── richText.tsx             # 리치 텍스트 렌더링
 ```
 
 ---
 
 ## 3. 게시판 구조
 
-### 전체 게시판 목록
+### 현재 활성 게시판
 
-| # | 게시판 | 목록 | 상세 | 글쓰기 | FAB | 필터 탭 |
-|---|---|---|---|---|---|---|
-| 01 | 4컷 만화 | MangaListScreen | MangaViewerScreen | - | - | - |
-| 02 | 게임 팁 | GameTipsScreen | GameTipDetailScreen | GameTipWriteScreen | O (admin) | 전체/마크/브롤/로블/포트/기타 |
-| 03 | 고민 털어놓기 | WorryScreen | WorryDetailScreen | WorryWriteScreen | O | 전체/학교/친구/가족/공부/기타 |
-| 04 | 오늘 뭐 입었어 | FashionScreen | FashionDetailScreen | FashionUploadScreen | O | - |
-| 05 | 게임 친구 구하기 | GameFriendsScreen | GameFriendDetailScreen | GameFriendWriteScreen | O | 전체/로블/마크/브롤/기타 |
-| 06 | 가볼까 (핫플) | HotplaceScreen | HotplaceDetailScreen | - | O (admin) | 전체/서울/충청/경상/전라/제주 |
-| 07 | 오늘의 TMI | TMIScreen | - | (인라인 모달) | O | - |
-| 08 | 독후감 & 책 | BookReviewScreen | BookReviewDetailScreen | BookReviewWriteScreen | O | - |
-| 09 | 흔한 꿀팁 | TipsScreen | TipDetailScreen | TipWriteScreen | O (admin) | 전체/공부/생활/요리/게임/기타 |
-| 10 | 유튜브 추천 | YoutubeScreen | - | YoutubeWriteScreen | - | 전체/게임/음악/웃긴영상/공부/기타 |
+| # | 게시판 | 목록 | 상세 | 글쓰기 | 비고 |
+|---|---|---|---|---|---|
+| 01 | 4컷 만화 | MangaListScreen | MangaViewerScreen | - | 뷰어 전용 |
+| 02 | 게임 소식 | GameTipsScreen | GameTipDetailScreen | GameTipWriteScreen | 고정글/공식글 지원 |
+| 03 | 자유 이야기 | WorryScreen | WorryDetailScreen | WorryWriteScreen | (구 고민+TMI 통합) |
+| 04 | 독후감 & 책 | BookReviewScreen | BookReviewDetailScreen | BookReviewWriteScreen | |
+| 05 | 상식·꿀팁 | TipsScreen | TipDetailScreen | TipWriteScreen | |
+| 06 | 밸런스 게임 | BalanceScreen | - | - | BalanceAdminScreen (관리자) |
+| 07 | 토론 | DebateScreen | DebateReadScreen | DebateWriteScreen | DebateAdminScreen (관리자) |
+| 08 | 한줄 퀴즈 | LineScreen | - | - | (미커밋) |
+
+### 삭제된 게시판 (2026-12-03)
+
+패션(미성년자 사진 위험), 게임친구(낯선 어른 접근 통로), 핫플, 유튜브, TMI — 모두 git 기록에 남아있음.
+복원 기준 커밋: `d154d8c`. 상세 내역: `_deleted/DELETED_LOG.md`
 
 ### 카테고리별 색상 시스템 (CAT_COLORS)
 
-`src/styles/listScreen.ts`에서 중앙 관리. 각 게시판의 탭 밑줄, 카드 좌측 3px 띠, 말머리 칩 배경에 적용.
-
-```
-worry:      전체(#B8A9E8) 학교(#3B82F6) 친구(#00C853) 가족(#FF9800) 공부(#9C27B0) 기타(#9E9E9E)
-game:       전체(#7FC8A9) 마크(#4DD0E1) 브롤(#FFD54F) 로블(#FF7043) 포트(#7E57C2) 발로(#EF5350) 롤(#42A5F5) 배그(#8D6E63) 기타(#A5D6A7)
-tip:        전체(#7FB6E8) 공부(#4DD0E1) 생활(#AED581) 요리(#FFCC80) 게임(#80CBC4) 기타(#CE93D8)
-gameFriend: 전체(#7FC8A9) 로블(#FF7043) 마크(#4DD0E1) 브롤(#FFD54F) 기타(#A5D6A7)
-hotplace:   전체(#2E86C1) 서울(#E74C3C) 충청(#27AE60) 경상(#F39C12) 전라(#8E44AD) 제주(#16A085)
-youtube:    전체(#FF5252) 게임(#FF7043) 음악(#BA68C8) 웃긴영상(#FFD54F) 공부(#4DD0E1) 기타(#A5D6A7)
-```
-
-`chipInk(hex)` 함수로 배경 밝기에 따라 자동 텍스트 색상(흰/검) 반환.
+`src/styles/listScreen.ts`에서 중앙 관리. 파스텔 톤으로 리뉴얼됨.
+적용 위치: ①탭 알약 ②카드 왼쪽 점 ③말머리 칩
 
 ---
 
-## 4. 디자인 시스템
+## 4. 디자인 시스템 (파스텔 리뉴얼)
 
 ### 테마 (`src/theme/arcade.ts`)
 
-- **PIX**: 컬러 팔레트 (ink, cloud, coin, skyTop, skyBot, tones[], accent 등)
-- **FONT**: `pixEN` = NeoDunggeunmo, `pixKR` = NeoDunggeunmo
-- **ICON_MAP**: 픽셀 아이콘 문자→색상 매핑 (k=ink, w=cloud, y=coin, r=accent 등)
+- **MK**: 파스텔 컬러 팔레트 (bg=#F4F1FF 연보라, primary=#4B3F8C 진보라, pink=#FF8FA8 등)
+- **FONT**: NeoDunggeunmo (픽셀 폰트, 타이틀에만 사용)
+- **SHADOW**: iOS/Android 공통 부드러운 그림자
 
-### 홈 화면 배경 (`AnimatedBackground.tsx`)
+### 주요 디자인 변경점 (파스텔 리뉴얼)
 
-- L1: 하늘 그라데이션 (skyTop → skyBot)
-- L2: "MAKA" 텍스트 대각선 마퀴 (24도 회전, 체커보드 패턴, 0.16 투명도, 36초 루프)
-- 건물/구름 없음 (HTML PixBgMarquee 디자인 반영)
+- 배경: 연보라(#F4F1FF) + 흐르는 MAKA 글씨
+- 카드: 둥근 흰 카드 (radius 20) + 부드러운 그림자
+- 홈: 마스코트 일러스트 카드 그리드
+- 탭바: 글쓰기 버튼 → 모달 (자유 이야기 / 독후감 선택)
+- 로그인/회원가입: 파스텔 톤 리디자인
+- 프로필: 아바타 선택 (곰/고양이/강아지/여우/펭귄/토끼) + 배지 시스템
+- 알림/확인 창: 시스템 Alert → 앱 전용 Dialog 컴포넌트로 교체
 
-### 하단 탭바 (`TabNavigator.tsx`)
+### 마스코트 에셋 (`assets/mascot/`)
 
-- 흰 배경 + 시스템 고딕 라벨
-- SVG 라인 아이콘 (home/flame/user)
-- 중앙: 코인색 픽셀 글쓰기 버튼 (GRID_PEN)
-- 활성: `#E5533C` (빨강), 비활성: `#8A96A6` (회색)
-- 글쓰기 누르면 하단 시트 모달 (5개 게시판 선택)
-
-### 공유 게시판 스타일 (`src/styles/listScreen.ts`)
-
-- 픽셀 헤더 (유일한 아케이드 접점) + 시스템 고딕 리스트
-- `LIST_COLORS`: bg, card, border, title, meta, accent, ink
-- `BOARD_SIG`: 보드별 대표색 (레거시, CAT_COLORS로 대체 중)
-- `CAT_COLORS`: 옵션별 개별 색상
-- `listStyles`: header, tab, item, fab 등 공유 StyleSheet
+- 아바타: avatar_bear/cat/dog/fox/penguin/rabbit.png
+- 카드: card_balance/comic/game/line/quiz/talk/tip.png
+- 기타: banner_today.jpg, event_boy.png
 
 ---
 
-## 5. 최근 완료 작업 (커밋 완료)
+## 5. 최근 완료 작업
 
-### b8ba192 — D3 디자인 대규모 업데이트 (2026-07-20)
+### 4c5e7f7 — 밸런스 게임·토론 추가 (2026-12)
 
-**홈 화면**
-- 배경: 건물/구름 제거 → MAKA 대각선 마퀴
-- 광고 배너: 높이 96, 흰 배경 + 코인 AD 배지
-- 공지 마퀴: TOP3 제거 → 공지 전용 (Notice 인터페이스)
-- 탭바: 흰 배경 + SVG 라인 아이콘 + 코인 글쓰기 버튼
+- 밸런스 게임 화면 + 관리자 화면 (BalanceScreen, BalanceAdminScreen)
+- 토론 화면 (DebateScreen, DebateReadScreen, DebateWriteScreen, DebateAdminScreen)
+- 시스템 Alert → 앱 전용 Dialog/Toast 컴포넌트로 전면 교체
+- Supabase: balance_topics, balance_votes, debate_topics, debate_posts 테이블
 
-**픽셀 아이콘**
-- HTML 디자인 기반 9종 카드 아이콘 + PEN/TMI/COIN
-- `pixel/` 컴포넌트 디렉토리 신규
+### 72f9977 — 파스텔 리뉴얼 pastel-v1 (2026-12)
 
-**게시판 색상 차별화**
-- `CAT_COLORS` 6개 보드 옵션별 개별 색상 (탭 밑줄/카드 띠/칩)
-- 게임팁: 발로란트(#EF5350), 롤(#42A5F5), 배그(#8D6E63) 추가
-- 핫플: 지역별 색상 (서울=빨강, 충청=초록, 경상=주황, 전라=보라, 제주=청록)
+- 픽셀 아케이드 → 파스텔 테마 전면 교체 (MK 컬러)
+- 안 쓰는 화면 6개 삭제 (패션/게임친구/핫플/유튜브/TMI)
+- 프로필에 아바타 선택 + 배지 시스템 추가
+- 마스코트 일러스트 에셋 추가
+- ComingSoonScreen 범용 화면 추가
 
-**FAB 글쓰기 버튼 추가**
-- 고민/패션/독후감/게임친구 4개 화면에 `+` FAB 추가
-
-**기타**
-- 상세/목록 화면 공유 스타일 분리 (listScreen.ts, detailScreen.ts)
-- 로그인/회원가입 디자인 업데이트
-- react-native-svg, expo-linear-gradient 패키지 추가
+### d154d8c — 게임팁 고정글/공식글 기능 추가
 
 ---
 
 ## 6. 다른 PC에서 이어받기 절차
 
 ```bash
-# 다른 PC에서
-git pull origin main    # 또는 git clone <repo-url>
+git pull origin main
 cd maka-app
 npm install
 npm start               # Expo 개발 서버
@@ -174,20 +161,21 @@ npm start               # Expo 개발 서버
 
 ## 7. 알려진 이슈 & TODO
 
-### 시각 확인 필요
-- [ ] MAKA 배경 마퀴 애니메이션 정상 동작 확인
-- [ ] 각 게시판 FAB 버튼 → 글쓰기 화면 이동 확인
-- [ ] 카테고리별 색상 (탭/카드/칩) 시각 확인
+### 미커밋 파일 (작업 중)
+- `src/screens/LineScreen.tsx` — 한줄 퀴즈 화면
+- `src/services/daily.ts` — 데일리 서비스
+- `supabase/add_line_quiz.sql` — 한줄 퀴즈 테이블
+- `supabase/seed_examples.sql` — 시드 데이터
 
 ### 향후 작업
+- [ ] 한줄 퀴즈 기능 완성 및 커밋
 - [ ] 공지 마퀴 → Supabase `notices` 테이블 연동 (현재 더미 데이터)
 - [ ] 광고 슬롯 → 실제 광고 SDK 연동 (현재 플레이스홀더)
-- [ ] 핫플 게시판 글쓰기 화면 없음 (admin FAB만 존재, 연결 안됨)
 - [ ] 만화 게시판 글쓰기/업로드 기능 없음
-- [ ] 유튜브 게시판 FAB/글쓰기 버튼 없음 (YoutubeWriteScreen은 존재)
-- [ ] `BOARD_SIG` / `BOARD_CHIP_INK` 레거시 상수 → 완전 CAT_COLORS 전환
 - [ ] 테스트 스크립트 없음 (lint/test 미설정)
-- [ ] 디자인 참조 파일: `design/MAKA (standalone)1.html` (30MB, .gitignore 처리됨 — 로컬에만 존재)
+
+### DB 참고
+- 삭제된 화면의 테이블(fashion_posts, game_friends, hotplaces, tmis, youtube_videos)은 Supabase에 그대로 남아있음
 
 ---
 
@@ -195,18 +183,16 @@ npm start               # Expo 개발 서버
 
 | 테이블 | 용도 |
 |---|---|
-| `profiles` | 유저 프로필 (nickname, level, is_admin, avatar_url) |
-| `safe_worries` | 고민 (뷰 — worries + content filter) |
-| `game_tips` | 게임 팁 |
-| `game_friends` | 게임 친구 모집 |
-| `fashion_posts` | 패션 사진 |
-| `hotplaces` | 핫플/여행 |
+| `profiles` | 유저 프로필 (nickname, level, is_admin, avatar_url, badges) |
+| `safe_worries` | 자유 이야기 (뷰 — worries + content filter) |
+| `game_tips` | 게임 소식 (고정글/공식글 지원) |
 | `book_reviews` | 독후감 |
-| `tmis` | TMI |
-| `tmi_reactions` | TMI 리액션 (중복 방지) |
-| `tips` | 꿀팁 |
+| `tips` | 상식·꿀팁 |
 | `mangas` | 4컷 만화 |
-| `youtube_videos` | 유튜브 추천 |
+| `balance_topics` | 밸런스 게임 주제 |
+| `balance_votes` | 밸런스 게임 투표 |
+| `debate_topics` | 토론 주제 |
+| `debate_posts` | 토론 의견 |
 | `reports` | 신고 |
 
 RPC 함수: `add_points`, `increment_counter`, `admin_delete_post`
@@ -216,6 +202,9 @@ RPC 함수: `add_points`, `increment_counter`, `admin_delete_post`
 ## 9. 커밋 히스토리
 
 ```
+4c5e7f7 밸런스 게임·토론 추가, 앱 전용 알림/확인 창으로 교체
+72f9977 파스텔 리뉴얼 (pastel-v1): 새 홈·게시판·마이·로그인, 배지/캐릭터, 안 쓰는 화면 정리
+d154d8c 게임팁 고정글/공식글 기능 추가
 b8ba192 D3 디자인 대규모 업데이트 - 홈배경/탭바/픽셀아이콘/카테고리색상/FAB
 5459452 기능 안정화 - FK 관계 수정, 사진 업로드, TMI 리액션 제한, 목록 자동 새로고침
 e81c349 출시 전 보안 점검 완료 - RLS 재정비, 신고/금칙어/포인트 RPC, 프로필 조회 안정화

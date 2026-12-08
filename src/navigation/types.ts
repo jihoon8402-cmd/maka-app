@@ -34,6 +34,9 @@ export type MainStackParamList = {
   DebateRead: { id: string };
   DebateWrite: { topicId: string };
   DebateAdmin: undefined;
+  Line: { id?: string } | undefined;
+  Quiz: undefined;
+  LineAdmin: undefined;
 };
 
 // CardGrid 하위 호환용

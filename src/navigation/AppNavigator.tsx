@@ -36,6 +36,9 @@ import DebateScreen           from '../screens/DebateScreen';
 import DebateReadScreen       from '../screens/DebateReadScreen';
 import DebateWriteScreen      from '../screens/DebateWriteScreen';
 import DebateAdminScreen      from '../screens/DebateAdminScreen';
+import LineScreen             from '../screens/LineScreen';
+import QuizScreen             from '../screens/QuizScreen';
+import LineAdminScreen        from '../screens/LineAdminScreen';
 
 const Auth = createStackNavigator<AuthStackParamList>();
 const Main = createStackNavigator<MainStackParamList>();
@@ -87,6 +90,9 @@ function MainNavigator() {
       <Main.Screen name="DebateRead"   component={DebateReadScreen} />
       <Main.Screen name="DebateWrite"  component={DebateWriteScreen} />
       <Main.Screen name="DebateAdmin"  component={DebateAdminScreen} />
+      <Main.Screen name="Line"         component={LineScreen} />
+      <Main.Screen name="Quiz"         component={QuizScreen} />
+      <Main.Screen name="LineAdmin"    component={LineAdminScreen} />
     </Main.Navigator>
   );
 }

@@ -365,8 +365,8 @@ export default function ProfileScreen() {
               <Text style={st.privacy}>다른 친구에게는 캐릭터 · 아이디 · 배지만 보여요.</Text>
 
               {me.is_admin && (
-                <TouchableOpacity style={st.adminBtn} onPress={() => navigation.navigate('BalanceAdmin')}>
-                  <Text style={st.adminBtnText}>관리자 · 밸런스 질문 확인</Text>
+                <TouchableOpacity style={st.adminBtn} onPress={() => navigation.navigate('LineAdmin')}>
+                  <Text style={st.adminBtnText}>관리자 · 주간 확인</Text>
                 </TouchableOpacity>
               )}
 
