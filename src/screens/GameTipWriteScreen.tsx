@@ -98,7 +98,7 @@ export default function GameTipWriteScreen() {
         </View>
 
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={styles.kav}>
           <ScrollView
             contentContainerStyle={styles.scroll}

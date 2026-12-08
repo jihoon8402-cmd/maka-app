@@ -7,6 +7,8 @@ import { Jua_400Regular } from '@expo-google-fonts/jua';
 import { Fredoka_700Bold } from '@expo-google-fonts/fredoka';
 import * as SplashScreen from 'expo-splash-screen';
 import AppNavigator from './src/navigation/AppNavigator';
+import { ToastHost } from './src/components/Toast';
+import { DialogHost } from './src/components/Dialog';
 
 // 폰트 로딩 완료 전까지 스플래시 유지
 SplashScreen.preventAutoHideAsync();
@@ -29,6 +31,8 @@ export default function App() {
     <GestureHandlerRootView style={{ flex: 1 }} onLayout={onLayoutRootView}>
       <SafeAreaProvider>
         <AppNavigator />
+        <ToastHost />
+        <DialogHost />
         <StatusBar style="dark" translucent />
       </SafeAreaProvider>
     </GestureHandlerRootView>

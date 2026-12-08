@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity,
-  ScrollView, Image, ActivityIndicator, Dimensions, Alert, Platform,
+  ScrollView, Image, ActivityIndicator, Dimensions, Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -12,6 +12,8 @@ import { showReportDialog } from '../utils/report';
 import { MK, FONT, SHADOW } from '../theme/arcade';
 import { MASCOT } from '../theme/mascot';
 import { ReadHeader, AuthorRow, ReactionRow, readStyles as r } from '../components/Read';
+import { toast } from '../components/Toast';
+import { appAlert } from '../components/Dialog';
 
 type Nav   = StackNavigationProp<MainStackParamList>;
 type Route = RouteProp<MainStackParamList, 'MangaViewer'>;
@@ -72,11 +74,11 @@ export default function MangaViewerScreen() {
   }
 
   async function handleDelete() {
-    Alert.alert('만화 삭제', '이 만화를 정말 삭제하시겠습니까?', [
+    appAlert('만화 삭제', '이 만화를 정말 삭제하시겠습니까?', [
       { text: '취소', style: 'cancel' },
       { text: '삭제', style: 'destructive', onPress: async () => {
         const { error } = await supabase.rpc('admin_delete_post', { p_table: 'mangas', p_id: params.id });
-        if (error) Alert.alert('삭제 실패', error.message);
+        if (error) toast('삭제하지 못했어요. 잠시 후 다시 해 주세요', 'error');
         else navigation.goBack();
       }},
     ]);

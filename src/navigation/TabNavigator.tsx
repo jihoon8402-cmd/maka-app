@@ -149,8 +149,8 @@ function CustomTabBar({ state, navigation, onWritePress }: TabBarProps) {
               <TouchableOpacity key={meta.key} style={tab.writeOuter}
                 activeOpacity={0.8} onPress={onPress}>
                 <View style={tab.writeBtn}>
-                  <Svg width={24} height={24} viewBox="0 0 24 24">
-                    <Path d="M4 20l4-1L19 8l-3-3L5 16z" fill="none" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+                  <Svg width={20} height={20} viewBox="0 0 24 24">
+                    <Path d="M12 5v14M5 12h14" fill="none" stroke="#fff" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
                   </Svg>
                 </View>
                 <Text style={tab.writeLabel}>{meta.label}</Text>
@@ -212,26 +212,18 @@ const tab = StyleSheet.create({
     paddingVertical: 2,
   },
   writeBtn: {
-    width: 54,
-    height: 54,
-    marginTop: -14,
-    borderRadius: 27,
-    backgroundColor: MK.pink,
-    borderWidth: 3,
-    borderColor: '#FFFFFF',
+    width: 40,
+    height: 34,
+    borderRadius: 12,
+    backgroundColor: MK.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#FF6B8A',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 10,
-    elevation: 8,
   },
   writeLabel: {
     fontFamily: SYSTEM_FONT,
     fontSize: 10.5,
     fontWeight: '700',
-    color: MK.pinkInk,
+    color: MK.primary,
   },
 });
 

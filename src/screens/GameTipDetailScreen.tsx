@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   View, Text, TouchableOpacity,
-  ScrollView, Image, ActivityIndicator, Alert,
-} from 'react-native';
+  ScrollView, Image, ActivityIndicator, } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -13,6 +12,8 @@ import { ReadHeader, Chip, AuthorRow, ReactionRow, readStyles as r } from '../co
 import { BOARD_SIG, CAT_COLORS } from '../styles/listScreen';
 import { showReportDialog } from '../utils/report';
 import { detailStyles as d } from '../styles/detailScreen';
+import { toast } from '../components/Toast';
+import { appAlert } from '../components/Dialog';
 
 type Nav   = StackNavigationProp<MainStackParamList>;
 type Route = RouteProp<MainStackParamList, 'GameTipDetail'>;
@@ -76,11 +77,11 @@ export default function GameTipDetailScreen() {
   }
 
   async function handleDelete() {
-    Alert.alert('글 삭제', '이 글을 정말 삭제하시겠습니까?', [
+    appAlert('글 삭제', '이 글을 정말 삭제하시겠습니까?', [
       { text: '취소', style: 'cancel' },
       { text: '삭제', style: 'destructive', onPress: async () => {
         const { data, error } = await supabase.rpc('admin_delete_post', { p_table: 'game_tips', p_id: params.id });
-        if (error) Alert.alert('삭제 실패', error.message);
+        if (error) toast('삭제하지 못했어요. 잠시 후 다시 해 주세요', 'error');
         else navigation.goBack();
       }},
     ]);

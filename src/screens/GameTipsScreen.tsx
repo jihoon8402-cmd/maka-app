@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import { View, Text, TouchableOpacity, FlatList, ScrollView, ActivityIndicator, TextInput, StyleSheet, Alert, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, FlatList, ScrollView, ActivityIndicator, TextInput, StyleSheet, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -8,6 +8,8 @@ import { supabase } from '../services/supabase';
 import AnimatedBackground from '../components/AnimatedBackground';
 import { listStyles as s, LIST_COLORS, CAT_COLORS, chipInk } from '../styles/listScreen';
 import { FONT } from '../theme/arcade';
+import { toast } from '../components/Toast';
+import { appAlert } from '../components/Dialog';
 
 type Nav = StackNavigationProp<MainStackParamList>;
 const CC = CAT_COLORS.game;
@@ -72,12 +74,12 @@ export default function GameTipsScreen() {
   async function handleTogglePin(item: GameTip) {
     const next = !item.is_pinned;
     const label = next ? '상단 고정' : '고정 해제';
-    Alert.alert(label, `"${item.title}"을(를) ${label}하시겠습니까?`, [
+    appAlert(label, `"${item.title}"을(를) ${label}하시겠습니까?`, [
       { text: '취소', style: 'cancel' },
       { text: label, onPress: async () => {
         const { error } = await supabase
           .from('game_tips').update({ is_pinned: next }).eq('id', item.id);
-        if (error) Alert.alert('실패', error.message);
+        if (error) toast('처리하지 못했어요. 잠시 후 다시 해 주세요', 'error');
         else fetchTips();
       }},
     ]);

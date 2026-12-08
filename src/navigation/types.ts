@@ -28,6 +28,12 @@ export type MainStackParamList = {
   TipDetail: { id: string };
   TipWrite: undefined;
   ComingSoon: { title: string };
+  Balance: { id?: string } | undefined;
+  BalanceAdmin: undefined;
+  Debate: { id?: string } | undefined;
+  DebateRead: { id: string };
+  DebateWrite: { topicId: string };
+  DebateAdmin: undefined;
 };
 
 // CardGrid 하위 호환용

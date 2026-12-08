@@ -1,10 +1,12 @@
-import { Alert } from 'react-native';
 import { supabase } from '../services/supabase';
+import { toast } from '../components/Toast';
+import { appAlert } from '../components/Dialog';
 
 export type ReportTargetType =
   | 'worry' | 'worry_comment' | 'tmi' | 'book_review'
   | 'game_friend' | 'game_tip' | 'fashion_post' | 'tip'
-  | 'post_comment' | 'hotplace' | 'manga';
+  | 'post_comment' | 'hotplace' | 'manga' | 'balance_comment'
+  | 'debate_post' | 'debate_comment';
 
 async function submitReport(
   targetType: ReportTargetType,
@@ -13,7 +15,7 @@ async function submitReport(
 ) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
-    Alert.alert('오류', '로그인이 필요해요.');
+    toast('로그인이 필요해요.', 'error');
     return;
   }
 
@@ -26,18 +28,18 @@ async function submitReport(
 
   if (error) {
     if (error.code === '23505') {
-      Alert.alert('알림', '이미 신고한 게시글이에요.');
+      toast('이미 신고한 게시글이에요.', 'error');
     } else {
-      Alert.alert('오류', '신고 접수에 실패했어요. 다시 시도해주세요.');
+      toast('신고 접수에 실패했어요. 다시 시도해주세요.', 'error');
     }
     return;
   }
 
-  Alert.alert('신고 접수', '신고가 접수됐어요.\n검토 후 조치할게요. 고마워요!');
+  toast('신고했어요. 검토 후 조치할게요');
 }
 
 export function showReportDialog(targetType: ReportTargetType, targetId: string) {
-  Alert.alert(
+  appAlert(
     '신고하기',
     '신고 사유를 선택해주세요.',
     [

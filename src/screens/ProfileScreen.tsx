@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView, Image, Modal, Alert, TextInput,
+  View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView, Image, Modal, TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -12,6 +12,8 @@ import { MK, FONT, SHADOW } from '../theme/arcade';
 import { AVATARS, AVATAR_KEYS, AVATAR_BG, AvatarKey, avatarSource } from '../theme/mascot';
 import { BADGES, TIER_STYLE, BadgeTier, badgeName } from '../theme/badges';
 import { checkContent } from '../utils/contentFilter';
+import { toast } from '../components/Toast';
+import { appAlert } from '../components/Dialog';
 
 // ── 내가 쓴 글 ──
 const POST_TABS = ['전체', '자유 이야기', '독후감', '상식·꿀팁'] as const;
@@ -211,7 +213,7 @@ export default function ProfileScreen() {
     const { error: e } = await supabase.from('profiles').update({ avatar: key }).eq('id', me.id);
     if (e) {
       setMe(m => m ? { ...m, avatar: prev } : m);
-      Alert.alert('잠깐!', '캐릭터를 저장하지 못했어요. 잠시 후 다시 해 주세요.');
+      toast('캐릭터를 저장하지 못했어요. 잠시 후 다시 해 주세요.', 'error');
     }
   }
 
@@ -219,13 +221,13 @@ export default function ProfileScreen() {
   async function saveNickname() {
     if (!me) return;
     const v = nickDraft.trim();
-    if (v.length < 2 || v.length > 10) { Alert.alert('잠깐!', '닉네임은 2~10글자로 써 주세요.'); return; }
+    if (v.length < 2 || v.length > 10) { toast('닉네임은 2~10글자로 써 주세요.', 'error'); return; }
     const chk = checkContent(v);
-    if (!chk.ok) { Alert.alert('잠깐!', chk.reason ?? '쓸 수 없는 닉네임이에요.'); return; }
+    if (!chk.ok) { toast(chk.reason ?? '쓸 수 없는 닉네임이에요.', 'error'); return; }
     setNickSaving(true);
     const { error: e } = await supabase.from('profiles').update({ nickname: v }).eq('id', me.id);
     setNickSaving(false);
-    if (e) { Alert.alert('잠깐!', '닉네임을 저장하지 못했어요. 잠시 후 다시 해 주세요.'); return; }
+    if (e) { toast('닉네임을 저장하지 못했어요. 잠시 후 다시 해 주세요.', 'error'); return; }
     setMe({ ...me, nickname: v });
     setNickEdit(false);
   }
@@ -239,7 +241,7 @@ export default function ProfileScreen() {
     const { error: e } = await supabase.from('profiles').update({ rep_badge: next }).eq('id', me.id);
     if (e) {
       setMe(m => m ? { ...m, rep_badge: prev } : m);
-      Alert.alert('잠깐!', '대표 배지를 저장하지 못했어요.');
+      toast('대표 배지를 저장하지 못했어요.', 'error');
     }
   }
 
@@ -322,7 +324,7 @@ export default function ProfileScreen() {
                     const selected = me.rep_badge === b.key;
                     return (
                       <TouchableOpacity key={b.key}
-                        onPress={() => tier ? chooseRep(b.key) : Alert.alert(b.name, b.how)}
+                        onPress={() => tier ? chooseRep(b.key) : appAlert(b.name, b.how)}
                         accessibilityLabel={`${b.name} ${t.label}${selected ? ', 대표 배지' : ''}`}
                         style={[st.badgeTile, selected && st.badgeTileOn, !tier && { opacity: b.ready ? 0.75 : 0.5 }]}>
                         <View style={[st.medal, { backgroundColor: t.bg, borderColor: t.border }]}>
@@ -361,6 +363,12 @@ export default function ProfileScreen() {
               </View>
 
               <Text style={st.privacy}>다른 친구에게는 캐릭터 · 아이디 · 배지만 보여요.</Text>
+
+              {me.is_admin && (
+                <TouchableOpacity style={st.adminBtn} onPress={() => navigation.navigate('BalanceAdmin')}>
+                  <Text style={st.adminBtnText}>관리자 · 밸런스 질문 확인</Text>
+                </TouchableOpacity>
+              )}
 
               <TouchableOpacity style={st.logout} onPress={() => supabase.auth.signOut()}>
                 <Text style={st.logoutText}>로그아웃</Text>
@@ -550,6 +558,8 @@ const st = StyleSheet.create({
 
   privacy: { textAlign: 'center', fontSize: 12, color: MK.sub, marginTop: 4 },
   logout: { alignSelf: 'center', paddingHorizontal: 18, paddingVertical: 10 },
+  adminBtn: { height: 48, borderRadius: 14, backgroundColor: '#2E2660', alignItems: 'center', justifyContent: 'center', marginTop: 6 },
+  adminBtnText: { fontSize: 14, fontWeight: '800', color: '#FFFFFF' },
   logoutText: { fontSize: 13, fontWeight: '700', color: MK.faint, textDecorationLine: 'underline' },
 
   overlay: { flex: 1, backgroundColor: 'rgba(30,20,60,0.45)', justifyContent: 'center', padding: 24 },

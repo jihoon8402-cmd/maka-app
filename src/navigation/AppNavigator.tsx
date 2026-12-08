@@ -30,6 +30,12 @@ import TipsScreen             from '../screens/TipsScreen';
 import TipDetailScreen        from '../screens/TipDetailScreen';
 import TipWriteScreen         from '../screens/TipWriteScreen';
 import ComingSoonScreen       from '../screens/ComingSoonScreen';
+import BalanceScreen          from '../screens/BalanceScreen';
+import BalanceAdminScreen     from '../screens/BalanceAdminScreen';
+import DebateScreen           from '../screens/DebateScreen';
+import DebateReadScreen       from '../screens/DebateReadScreen';
+import DebateWriteScreen      from '../screens/DebateWriteScreen';
+import DebateAdminScreen      from '../screens/DebateAdminScreen';
 
 const Auth = createStackNavigator<AuthStackParamList>();
 const Main = createStackNavigator<MainStackParamList>();
@@ -73,6 +79,14 @@ function MainNavigator() {
 
       {/* 아직 없는 카드 (퀴즈 · 오늘의 한 줄 · 밸런스) */}
       <Main.Screen name="ComingSoon" component={ComingSoonScreen} />
+
+      {/* 밸런스 게임 */}
+      <Main.Screen name="Balance"      component={BalanceScreen} />
+      <Main.Screen name="BalanceAdmin" component={BalanceAdminScreen} />
+      <Main.Screen name="Debate"       component={DebateScreen} />
+      <Main.Screen name="DebateRead"   component={DebateReadScreen} />
+      <Main.Screen name="DebateWrite"  component={DebateWriteScreen} />
+      <Main.Screen name="DebateAdmin"  component={DebateAdminScreen} />
     </Main.Navigator>
   );
 }

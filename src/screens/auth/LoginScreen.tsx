@@ -2,18 +2,16 @@ import React, { useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
   StyleSheet, KeyboardAvoidingView, Platform,
-  ActivityIndicator, ScrollView, Image,
+  ActivityIndicator, ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
-import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
 import { supabase } from '../../services/supabase';
 import { AuthStackParamList } from '../../navigation/types';
 import { MK, FONT, SHADOW } from '../../theme/arcade';
-import { MASCOT } from '../../theme/mascot';
 
 type Nav = StackNavigationProp<AuthStackParamList, 'Login'>;
 
@@ -49,26 +47,22 @@ export default function LoginScreen() {
 
   return (
     <View style={s.root}>
-      <StatusBar style="dark" />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+      <StatusBar style="light" />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false} bounces={false}>
 
-          {/* ── 위: 마스코트 그림 (화면 끝까지) ── */}
-          <View style={s.hero}>
-            {/* 그림을 오른쪽에 맞춰서 아이들이 잘리지 않게 */}
-            <Image source={MASCOT.bannerToday} style={s.heroImg} resizeMode="cover" />
-            <LinearGradient colors={['rgba(255,255,255,0)', '#FFFFFF']} style={s.fade} />
-            <SafeAreaView edges={['top']} style={s.logoBar}>
-              <Text style={s.logo}>MAKA</Text>
-            </SafeAreaView>
-          </View>
+          {/* ── 위: 로고 + 소개 (진한 보라) ── */}
+          <SafeAreaView edges={['top']} style={s.top}>
+            <Text style={s.kicker}>ONLY FOR US</Text>
+            <Text style={s.logo}>MAKA</Text>
+            <View style={s.bar} />
+            <Text style={s.lead}>오늘 뭐 재밌는 일 있었어?</Text>
+            <Text style={s.leadSub}>만화 · 게임 소식 · 밸런스 게임까지,{'\n'}우리끼리 보는 소식 마카</Text>
+          </SafeAreaView>
 
-          {/* ── 아래: 로그인 시트 ── */}
+          {/* ── 아래: 흰 로그인 시트 ── */}
           <SafeAreaView edges={['bottom']} style={s.sheet}>
-            <Text style={s.title}>다시 만나서 반가워!</Text>
-            <Text style={s.desc}>로그인하고 오늘의 마카 소식을 확인해 봐</Text>
-
             {!!error && <View style={s.errorBox}><Text style={s.errorText}>{error}</Text></View>}
 
             <Text style={s.label}>이메일</Text>
@@ -102,7 +96,6 @@ export default function LoginScreen() {
                 <Text style={s.joinLink}>회원가입</Text>
               </TouchableOpacity>
             </View>
-
             <Text style={s.foot}>만 14세 이상만 가입할 수 있어요</Text>
           </SafeAreaView>
         </ScrollView>
@@ -111,22 +104,19 @@ export default function LoginScreen() {
   );
 }
 
+export const AUTH_PURPLE = '#2E2660';
+
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#FFFFFF' },
+  root: { flex: 1, backgroundColor: AUTH_PURPLE },
 
-  hero: { height: 340, backgroundColor: '#BFE3FF' },
-  heroImg: { position: 'absolute', top: 0, right: 0, height: 340, width: 340 * (1080 / 527) },
-  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 120 },
-  logoBar: { paddingHorizontal: 24, paddingTop: 8 },
-  logo: {
-    fontFamily: FONT.en, fontSize: 30, letterSpacing: 3, color: '#FFFFFF',
-    textShadowColor: 'rgba(40,30,90,0.25)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 6,
-  },
+  top: { flex: 1, minHeight: 360, justifyContent: 'center', paddingHorizontal: 30, paddingVertical: 28 },
+  kicker: { fontSize: 13, fontWeight: '800', letterSpacing: 3, color: '#FFB3C4' },
+  logo: { fontFamily: FONT.en, fontSize: 74, letterSpacing: 4, color: '#FFFFFF', lineHeight: 82, marginTop: 6 },
+  bar: { width: 48, height: 4, borderRadius: 2, backgroundColor: MK.pink, marginTop: 18, marginBottom: 16 },
+  lead: { fontSize: 18, fontWeight: '800', color: '#FFFFFF', lineHeight: 27 },
+  leadSub: { fontSize: 16, fontWeight: '600', color: 'rgba(255,255,255,0.65)', lineHeight: 25, marginTop: 2 },
 
-  sheet: { flex: 1, marginTop: -28, paddingHorizontal: 26, paddingTop: 4, backgroundColor: '#FFFFFF' },
-  title: { fontFamily: FONT.kr, fontSize: 27, color: MK.ink },
-  desc: { fontSize: 14.5, color: MK.sub, marginTop: 6, marginBottom: 22 },
-
+  sheet: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 24, paddingTop: 26 },
   errorBox: { backgroundColor: '#FFF0F2', borderRadius: 12, padding: 12, marginBottom: 14 },
   errorText: { fontSize: 13.5, fontWeight: '600', color: MK.danger, lineHeight: 19 },
 
@@ -135,11 +125,11 @@ const s = StyleSheet.create({
   input: { flex: 1, height: '100%', fontSize: 16, color: MK.ink },
   eye: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 
-  btn: { height: 54, borderRadius: 14, backgroundColor: MK.primary, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
+  btn: { height: 54, borderRadius: 14, backgroundColor: MK.primary, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
   btnText: { fontSize: 17, fontWeight: '800', color: '#FFFFFF' },
 
-  joinRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: 20 },
+  joinRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6, marginTop: 18 },
   joinText: { fontSize: 14, color: MK.sub },
   joinLink: { fontSize: 14, fontWeight: '800', color: MK.primary, textDecorationLine: 'underline' },
-  foot: { textAlign: 'center', fontSize: 12, color: '#A9A4C2', marginTop: 'auto', paddingTop: 24, paddingBottom: 12 },
+  foot: { textAlign: 'center', fontSize: 12, color: '#A9A4C2', paddingTop: 14, paddingBottom: 16 },
 });

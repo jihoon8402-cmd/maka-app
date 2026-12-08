@@ -2,8 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   View, Text, TouchableOpacity,
   ScrollView, TextInput, ActivityIndicator,
-  KeyboardAvoidingView, Platform, Alert,
-} from 'react-native';
+  KeyboardAvoidingView, Platform, } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -14,6 +13,8 @@ import { ReadHeader, AuthorRow, ReactionRow, CommentItem, readStyles as r } from
 import { BOARD_SIG } from '../styles/listScreen';
 import { showReportDialog } from '../utils/report';
 import { detailStyles as d } from '../styles/detailScreen';
+import { toast } from '../components/Toast';
+import { appAlert } from '../components/Dialog';
 
 type Nav   = StackNavigationProp<MainStackParamList>;
 type Route = RouteProp<MainStackParamList, 'BookReviewDetail'>;
@@ -99,11 +100,11 @@ export default function BookReviewDetailScreen() {
   }
 
   async function handleDelete() {
-    Alert.alert('글 삭제', '이 글을 정말 삭제하시겠습니까?', [
+    appAlert('글 삭제', '이 글을 정말 삭제하시겠습니까?', [
       { text: '취소', style: 'cancel' },
       { text: '삭제', style: 'destructive', onPress: async () => {
         const { data, error } = await supabase.rpc('admin_delete_post', { p_table: 'book_reviews', p_id: params.id });
-        if (error) Alert.alert('삭제 실패', error.message);
+        if (error) toast('삭제하지 못했어요. 잠시 후 다시 해 주세요', 'error');
         else navigation.goBack();
       }},
     ]);
@@ -131,7 +132,7 @@ export default function BookReviewDetailScreen() {
         {loading && <View style={d.center}><ActivityIndicator size="large" color="#4B3F8C" /></View>}
 
         {!loading && review && (
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={d.kav}>
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={d.kav}>
             <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}
               showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
               <View style={r.content}>

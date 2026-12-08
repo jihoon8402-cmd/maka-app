@@ -1,40 +1,57 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Animated, Easing, FlatList, Image, NativeScrollEvent, NativeSyntheticEvent,
-  ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions,
-} from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+// 홈 — 중학생 버전 (2026-12-07)
+// 예전 파스텔 버전은 git 이름표 pastel-v1 에 저장돼 있어요.
+import React, { useCallback, useEffect, useState } from 'react';
+import { Image, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
+import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Path } from 'react-native-svg';
 import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
 import { fetchMyProfile, MyProfile } from '../services/profile';
-import AnimatedBackground from '../components/AnimatedBackground';
-import CardGrid from '../components/CardGrid';
-import { MK, FONT, SHADOW } from '../theme/arcade';
+import { fetchHot, fetchTopIssue, fetchComics, fetchTalks, HotItem, HOT_LABEL, HOT_SCREEN } from '../services/feed';
+import { BalanceQuestion, BalanceSummary, fetchLatestQuestion, fetchSummary, kstToday } from '../services/balance';
+import { DebateTopic, DebateSummary, fetchLatestTopic, fetchSummary as fetchDebateSummary, isOpen as isDebateOpen, isDebateDay } from '../services/debate';
+import { FONT } from '../theme/arcade';
 import { MASCOT, avatarSource, AVATAR_BG, AvatarKey } from '../theme/mascot';
-import { badgeName } from '../theme/badges';
 
 type Nav = StackNavigationProp<MainStackParamList>;
 
-// ── 하단 공지 (나중에 supabase.from('notices')로 교체) ──
-const NOTICES = [
-  { tag: '공지', text: 'MAKA 이용규칙을 꼭 읽어주세요' },
-  { tag: '이벤트', text: '매일 출석하면 10P를 받아요' },
+const INK = '#1F1B33';
+const SUB = '#6B6585';
+const FAINT = '#8A84A8';
+const LINE = '#EFEDF5';
+const PURPLE = '#4B3F8C';
+const DEEP = '#2E2660';
+
+// 바로가기 8개
+const MENUS: { label: string; bg: string; ink: string; d: string; go: (n: Nav) => void }[] = [
+  { label: '4컷 만화', bg: '#FFF1C7', ink: '#8A5A00', d: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', go: n => n.navigate('MangaList') },
+  { label: '게임 소식', bg: '#E3ECFF', ink: '#2F4F99', d: 'M6 9h12a3 3 0 0 1 3 3v1a3 3 0 0 1-5 2l-1-1h-6l-1 1a3 3 0 0 1-5-2v-1a3 3 0 0 1 3-3zM8 11v3M6.5 12.5h3', go: n => n.navigate('GameTips') },
+  { label: '밸런스·토론', bg: '#FFE3EA', ink: '#9A2A4A', d: 'M12 3v18M7 21h10M4 7h16M4 7l-2.5 6h5zM20 7l-2.5 6h5z', go: n => n.navigate(isDebateDay() ? 'Debate' : 'Balance') },
+  { label: '퀴즈', bg: '#DDF3E6', ink: '#1E6B45', d: 'M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', go: n => n.navigate('ComingSoon', { title: '퀴즈' }) },
+  { label: '오늘의 한 줄', bg: '#ECE5FF', ink: PURPLE, d: 'M4 6h16M4 12h10M4 18h7', go: n => n.navigate('ComingSoon', { title: '오늘의 한 줄' }) },
+  { label: '상식·꿀팁', bg: '#FFE9D6', ink: '#8A4A12', d: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z', go: n => n.navigate('HoneyTip') },
+  { label: '자유 이야기', bg: '#E3ECFF', ink: '#2F4F99', d: 'M4 5h16v11H9l-5 4z', go: n => n.navigate('Worry') },
+  { label: '독후감', bg: '#DDF3E6', ink: '#1E6B45', d: 'M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z', go: n => n.navigate('BookReview') },
 ];
-
-// ── 상단 배너 슬라이드 ──
-// kind: today(오늘의 마카, 항상 첫 장) / event(마카 이벤트) / ad(광고 — 판매되면 추가, '광고' 표시 필수)
-interface Slide { id: string; kind: 'today' | 'event' | 'ad'; label: string; title: string; onPress?: () => void }
-
-const PAD = 16;
-const BANNER_H = 176;
+const THUMB = ['#E3ECFF', '#DDF3E6', '#FFE3EA', '#FFE9D6'];
+const COMIC_BG = ['#FFF1C7', '#E3ECFF', '#FFE3EA', '#DDF3E6'];
 
 export default function HomeScreen() {
   const navigation = useNavigation<Nav>();
-  const { width } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
   const [me, setMe] = useState<MyProfile | null>(null);
+  const [issue, setIssue] = useState<{ id: string; title: string; game_name: string | null } | null>(null);
+  const [hot, setHot] = useState<HotItem[]>([]);
+  const [comics, setComics] = useState<{ id: string; title: string; thumbnail_url: string | null }[]>([]);
+  const [talks, setTalks] = useState<{ id: string; title: string; content: string | null; category: string | null }[]>([]);
+  const [refreshing, setRefreshing] = useState(false);
+  const [bq, setBq] = useState<BalanceQuestion | null>(null);
+  const [bsum, setBsum] = useState<BalanceSummary | null>(null);
+  const [dt, setDt] = useState<DebateTopic | null>(null);
+  const [dsum, setDsum] = useState<DebateSummary | null>(null);
 
   // 웰컴 포인트 (최초 1회 — 서버에서 중복 지급 막음)
   useEffect(() => {
@@ -43,194 +60,217 @@ export default function HomeScreen() {
     });
   }, []);
 
-  // 화면에 돌아올 때마다 프로필 새로고침 (대표 배지·캐릭터 바뀐 것 반영)
-  useFocusEffect(useCallback(() => { fetchMyProfile().then(setMe); }, []));
+  const load = useCallback(async () => {
+    const [p, i, h, c, t] = await Promise.all([fetchMyProfile(), fetchTopIssue(), fetchHot(4), fetchComics(6), fetchTalks(3)]);
+    setMe(p); setIssue(i); setHot(h); setComics(c); setTalks(t);
+    const q = await fetchLatestQuestion();
+    setBq(q); setBsum(q ? await fetchSummary(q.id) : null);
+    const d = await fetchLatestTopic();
+    const open = d && isDebateOpen(d) ? d : null;
+    setDt(open); setDsum(open ? await fetchDebateSummary(open.id) : null);
+  }, []);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const slides: Slide[] = [
-    { id: 'today', kind: 'today', label: '오늘의 마카', title: '오늘도 새 소식이 도착했어요' },
-    { id: 'event', kind: 'event', label: '마카 이벤트', title: '매일 출석하면\n10P 받아요!',
-      onPress: () => navigation.navigate('MainTabs', { screen: 'MyTab' } as any) },
-  ];
+  async function onRefresh() { setRefreshing(true); await load(); setRefreshing(false); }
 
-  const badge = badgeName(me?.rep_badge);
   const avKey = (me?.avatar ?? 'cat') as AvatarKey;
 
   return (
     <View style={st.root}>
-      <AnimatedBackground />
+      <StatusBar style="dark" />
       <SafeAreaView style={{ flex: 1 }} edges={['top']}>
-
-        {/* 헤더: 캐릭터 · 아이디 · 대표 배지 | LV · 포인트 */}
+        {/* 헤더: 로고 | 내 캐릭터 */}
         <View style={st.header}>
+          <Text style={st.logo}>MAKA</Text>
           <TouchableOpacity onPress={() => navigation.navigate('MainTabs', { screen: 'MyTab' } as any)}
-            accessibilityLabel="내 프로필" style={[st.avatar, { backgroundColor: AVATAR_BG[avKey] ?? '#FFF4DC' }]}>
-            <Image source={avatarSource(me?.avatar)} style={st.avatarImg} resizeMode="contain" />
+            accessibilityLabel="마이" style={[st.avatar, { backgroundColor: AVATAR_BG[avKey] ?? '#FFF4DC' }]}>
+            <Image source={avatarSource(me?.avatar)} style={{ width: 30, height: 30 }} resizeMode="contain" />
           </TouchableOpacity>
-          <View style={{ flex: 1, gap: 3 }}>
-            <Text style={st.nick} numberOfLines={1}>{me?.nickname ?? ' '}</Text>
-            {badge ? (
-              <View style={st.badge}><Text style={st.badgeText}>{badge}</Text></View>
-            ) : (
-              <Text style={st.noBadge}>마카</Text>
-            )}
-          </View>
-          <View style={st.lv}>
-            <Text style={st.lvText}>LV{me?.level ?? 1} · {(me?.points ?? 0).toLocaleString()}P</Text>
-          </View>
         </View>
 
-        <ScrollView contentContainerStyle={st.content} showsVerticalScrollIndicator={false}>
-          <Banner slides={slides} width={width - PAD * 2} />
-          <CardGrid />
-        </ScrollView>
+        <ScrollView contentContainerStyle={st.content} showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PURPLE} />}>
 
-        <Ticker bottomInset={0} />
+          {/* 오늘의 이슈 배너 */}
+          <TouchableOpacity activeOpacity={0.9} style={st.banner} disabled={!issue}
+            onPress={() => issue && navigation.navigate('GameTipDetail', { id: issue.id })}>
+            <Image source={MASCOT.bannerToday} style={st.bannerImg} resizeMode="cover" />
+            <LinearGradient colors={['rgba(20,14,50,0)', 'rgba(20,14,50,0.8)']} style={st.bannerFade} />
+            <View style={st.bannerText}>
+              <Text style={st.bannerTag}>오늘의 이슈</Text>
+              <Text style={st.bannerTitle} numberOfLines={2}>{issue?.title ?? '오늘의 마카 소식을 준비하고 있어요'}</Text>
+              {!!issue && <Text style={st.bannerMeta}>게임 소식{issue.game_name ? ` · ${issue.game_name}` : ''}</Text>}
+            </View>
+          </TouchableOpacity>
+
+          {/* 바로가기 */}
+          <View style={st.menuGrid}>
+            {MENUS.map(m => (
+              <TouchableOpacity key={m.label} style={st.menu} onPress={() => m.go(navigation)} accessibilityLabel={m.label}>
+                <View style={[st.menuIcon, { backgroundColor: m.bg }]}>
+                  <Svg width={24} height={24} viewBox="0 0 24 24">
+                    <Path d={m.d} fill="none" stroke={m.ink} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+                  </Svg>
+                </View>
+                <Text style={st.menuLabel} numberOfLines={1}>{m.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {/* 지금 핫한 글 */}
+          <View style={st.section}>
+            <SectionHead title="지금 핫한 글" more={() => navigation.navigate('MainTabs', { screen: 'PopularTab' } as any)} />
+            {hot.length === 0 && <Text style={st.empty}>아직 인기 글이 없어요. 첫 글의 주인공이 되어 봐!</Text>}
+            {hot.map((h, i) => (
+              <TouchableOpacity key={`${h.kind}-${h.id}`} style={st.hotRow} onPress={() => navigation.navigate(HOT_SCREEN[h.kind], { id: h.id })}>
+                <Text style={[st.rank, { color: i < 3 ? '#FF6F91' : '#A9A4C2' }]}>{i + 1}</Text>
+                <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                  <Text style={st.hotTitle} numberOfLines={1}>{h.title}</Text>
+                  <Text style={st.meta}>{HOT_LABEL[h.kind]} · ♡ {h.likes}{h.comments ? ` · 댓글 ${h.comments}` : ''}</Text>
+                </View>
+                <View style={[st.thumb, { backgroundColor: THUMB[i % THUMB.length] }]} />
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {/* 4컷 만화 */}
+          <View style={[st.section, { paddingHorizontal: 0 }]}>
+            <View style={{ paddingHorizontal: 18 }}>
+              <SectionHead title="4컷 만화" more={() => navigation.navigate('MangaList')} moreLabel="전체" />
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: 18 }}>
+              {comics.length === 0 && <Text style={st.empty}>곧 첫 화가 올라와요</Text>}
+              {comics.map((c, i) => (
+                <TouchableOpacity key={c.id} style={{ width: 150, gap: 8 }}
+                  onPress={() => navigation.navigate('MangaViewer', { id: c.id, title: c.title })}>
+                  <View style={[st.comicThumb, { backgroundColor: COMIC_BG[i % COMIC_BG.length] }]}>
+                    {c.thumbnail_url
+                      ? <Image source={{ uri: c.thumbnail_url }} style={StyleSheet.absoluteFillObject} resizeMode="cover" />
+                      : <Image source={MASCOT.comic} style={{ height: 128, width: 128 }} resizeMode="contain" />}
+                    {i === 0 && <Text style={st.newTag}>NEW</Text>}
+                  </View>
+                  <Text style={st.comicTitle} numberOfLines={1}>{c.title}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+
+          {/* 진행 중인 토론 (수·목, 토·일) — 없으면 밸런스 게임 */}
+          {dt ? (
+            <TouchableOpacity activeOpacity={0.9} style={[st.balance, { backgroundColor: '#134B5F' }]} onPress={() => navigation.navigate('Debate')}>
+              <Text style={[st.balanceTag, { color: '#9FE3D0' }]}>이번 토론 · {dt.end_date === kstToday() ? '오늘 자정 마감' : '내일 자정 마감'}</Text>
+              <Text style={st.balanceQ}>{dt.topic}</Text>
+              {dsum && dsum.pro + dsum.con + dsum.mid > 0 && (
+                <View style={{ flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden' }}>
+                  {dsum.pro > 0 && <View style={{ flex: dsum.pro, backgroundColor: '#6FD3B0' }} />}
+                  {dsum.mid > 0 && <View style={{ flex: dsum.mid, backgroundColor: '#B9B2D8' }} />}
+                  {dsum.con > 0 && <View style={{ flex: dsum.con, backgroundColor: '#FF8FA8' }} />}
+                </View>
+              )}
+              <Text style={st.balanceNote}>
+                {dsum?.mine ? `내 글 올림 · 글 ${dsum.pro + dsum.con + dsum.mid}개 · 친구들 생각 보러 가기`
+                  : `찬성? 반대? 내 생각 남기기${dsum ? ` · 글 ${dsum.pro + dsum.con + dsum.mid}개` : ''}`}
+              </Text>
+            </TouchableOpacity>
+          ) : (
+          <TouchableOpacity activeOpacity={0.9} style={st.balance} onPress={() => navigation.navigate('Balance')}>
+            <Text style={st.balanceTag}>{bq && bq.publish_date === kstToday() ? '오늘의 밸런스 게임' : '밸런스 게임'}</Text>
+            <Text style={st.balanceQ}>{bq?.question ?? '곧 첫 질문이 올라와요!'}</Text>
+            {bq && (
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <View style={[st.balanceBtn, { backgroundColor: '#FFFFFF' }, bsum?.mine === 'A' && st.balanceMine]}>
+                  <Text style={[st.balanceBtnText, { color: DEEP }]} numberOfLines={2}>{bq.option_a}</Text>
+                </View>
+                <View style={[st.balanceBtn, { backgroundColor: '#FF8FA8' }, bsum?.mine === 'B' && st.balanceMine]}>
+                  <Text style={[st.balanceBtnText, { color: '#3B0A1C' }]} numberOfLines={2}>{bq.option_b}</Text>
+                </View>
+              </View>
+            )}
+            <Text style={st.balanceNote}>
+              {!bq ? '월 · 화 · 금마다 새 질문이 올라와요'
+                : bsum?.mine ? `내 선택: ${bsum.mine} · ${bsum.a + bsum.b}명 참여 · 친구들 이유 보러 가기`
+                : bq.publish_date === kstToday() ? '눌러서 고르면 +2P · 친구들 선택 비율이 보여요' : '지난 질문 결과 보러 가기'}
+            </Text>
+          </TouchableOpacity>
+          )}
+
+          {/* 자유 이야기 */}
+          <View style={st.section}>
+            <SectionHead title="자유 이야기" more={() => navigation.navigate('Worry')} />
+            {talks.length === 0 && <Text style={st.empty}>첫 이야기를 써 볼래?</Text>}
+            {talks.map(t => (
+              <TouchableOpacity key={t.id} style={st.talkRow} onPress={() => navigation.navigate('WorryDetail', { id: t.id })}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  {!!t.category && <Text style={st.talkCat}>{t.category}</Text>}
+                  <Text style={st.hotTitle} numberOfLines={1}>{t.title}</Text>
+                </View>
+                {!!t.content && <Text style={st.talkPreview} numberOfLines={1}>{t.content}</Text>}
+              </TouchableOpacity>
+            ))}
+          </View>
+        </ScrollView>
       </SafeAreaView>
     </View>
   );
 }
 
-/* ── 배너 슬라이드 (4.5초마다 자동으로 넘어감, 손으로 넘겨도 됨) ── */
-function Banner({ slides, width }: { slides: Slide[]; width: number }) {
-  const ref = useRef<FlatList<Slide>>(null);
-  const [idx, setIdx] = useState(0);
-
-  useEffect(() => {
-    if (slides.length < 2) return;
-    const t = setInterval(() => {
-      setIdx(prev => {
-        const next = (prev + 1) % slides.length;
-        ref.current?.scrollToOffset({ offset: next * width, animated: true });
-        return next;
-      });
-    }, 4500);
-    return () => clearInterval(t);
-  }, [slides.length, width]);
-
-  function onEnd(e: NativeSyntheticEvent<NativeScrollEvent>) {
-    setIdx(Math.round(e.nativeEvent.contentOffset.x / width));
-  }
-
+function SectionHead({ title, more, moreLabel = '더보기' }: { title: string; more: () => void; moreLabel?: string }) {
   return (
-    <View style={[st.banner, { width }]}>
-      <FlatList
-        ref={ref}
-        data={slides}
-        keyExtractor={s => s.id}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={onEnd}
-        getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
-        renderItem={({ item }) => (
-          <TouchableOpacity activeOpacity={0.9} onPress={item.onPress} disabled={!item.onPress}
-            style={{ width, height: BANNER_H }}>
-            {item.kind === 'today' ? (
-              <View style={{ flex: 1, backgroundColor: '#BFE3FF' }}>
-                <Image source={MASCOT.bannerToday} style={StyleSheet.absoluteFillObject} resizeMode="cover" />
-                <View style={st.bannerStrip}>
-                  <View style={st.bannerLabel}><Text style={st.bannerLabelText}>{item.label}</Text></View>
-                  <Text style={st.bannerTitle} numberOfLines={1}>{item.title}</Text>
-                </View>
-              </View>
-            ) : (
-              <View style={[st.slideRow, { backgroundColor: item.kind === 'ad' ? MK.mint : MK.yellow }]}>
-                <View style={{ flex: 1, gap: 6, paddingLeft: 18 }}>
-                  <View style={[st.bannerLabel, { backgroundColor: '#fff' }]}>
-                    <Text style={[st.bannerLabelText, { color: item.kind === 'ad' ? '#1E6B45' : '#8A4A12' }]}>
-                      {item.kind === 'ad' ? '광고' : item.label}
-                    </Text>
-                  </View>
-                  <Text style={st.slideTitle}>{item.title}</Text>
-                </View>
-                {item.kind === 'event' && <Image source={MASCOT.eventBoy} style={st.slideImg} resizeMode="contain" />}
-              </View>
-            )}
-          </TouchableOpacity>
-        )}
-      />
-      {slides.length > 1 && (
-        <View style={st.dots}>
-          {slides.map((s, i) => (
-            <View key={s.id} style={[st.dot, i === idx && st.dotOn]} />
-          ))}
-        </View>
-      )}
-    </View>
-  );
-}
-
-/* ── 하단 공지 (옆으로 흘러감) ── */
-function Ticker({ bottomInset }: { bottomInset: number }) {
-  const x = useRef(new Animated.Value(0)).current;
-  const anim = useRef<Animated.CompositeAnimation | null>(null);
-  const cycle = useRef(0);
-
-  function start(w: number) {
-    anim.current?.stop();
-    x.setValue(0);
-    anim.current = Animated.loop(Animated.timing(x, {
-      toValue: -w, duration: Math.max(10000, w * 16), easing: Easing.linear, useNativeDriver: true,
-    }));
-    anim.current.start();
-  }
-  useEffect(() => () => anim.current?.stop(), []);
-
-  return (
-    <View style={[st.ticker, { paddingBottom: 8 + bottomInset }]}>
-      <Animated.View style={{ flexDirection: 'row', transform: [{ translateX: x }] }}
-        onLayout={e => {
-          const half = Math.round(e.nativeEvent.layout.width / 2);
-          if (half > 0 && half !== cycle.current) { cycle.current = half; start(half); }
-        }}>
-        {[0, 1].flatMap(r => NOTICES.map((n, i) => (
-          <View key={`${r}-${i}`} style={st.tickerItem}>
-            <View style={st.tickerTag}><Text style={st.tickerTagText}>{n.tag}</Text></View>
-            <Text style={st.tickerText}>{n.text}</Text>
-          </View>
-        )))}
-      </Animated.View>
+    <View style={st.sectionHead}>
+      <Text style={st.sectionTitle}>{title}</Text>
+      <TouchableOpacity onPress={more} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+        <Text style={st.more}>{moreLabel}</Text>
+      </TouchableOpacity>
     </View>
   );
 }
 
 const st = StyleSheet.create({
-  root: { flex: 1, backgroundColor: MK.bg },
-  header: {
-    flexDirection: 'row', alignItems: 'center', gap: 10,
-    paddingHorizontal: 16, paddingVertical: 10,
-    backgroundColor: 'rgba(255,255,255,0.82)', borderBottomWidth: 1, borderBottomColor: 'rgba(75,63,140,0.08)',
-  },
-  avatar: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', ...SHADOW },
-  avatarImg: { width: 38, height: 38 },
-  nick: { fontFamily: FONT.kr, fontSize: 19, color: MK.ink },
-  badge: { alignSelf: 'flex-start', backgroundColor: '#FFE08A', borderWidth: 1, borderColor: '#E8B93A', borderRadius: 9, paddingHorizontal: 8, paddingVertical: 1 },
-  badgeText: { fontSize: 11, fontWeight: '700', color: '#6B4A00' },
-  noBadge: { fontSize: 11, fontWeight: '600', color: MK.faint },
-  lv: { height: 34, paddingHorizontal: 12, borderRadius: 17, backgroundColor: MK.yellow, justifyContent: 'center' },
-  lvText: { fontFamily: FONT.kr, fontSize: 14, color: '#6B4A00' },
+  root: { flex: 1, backgroundColor: '#FFFFFF' },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 8, paddingBottom: 8 },
+  logo: { fontFamily: FONT.en, fontSize: 26, letterSpacing: 2, color: PURPLE },
+  avatar: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
 
-  content: { padding: PAD, gap: 12, paddingBottom: 24 },
+  content: { paddingTop: 4, paddingBottom: 30, gap: 26 },
 
-  banner: { height: BANNER_H, borderRadius: 22, overflow: 'hidden', ...SHADOW, backgroundColor: '#BFE3FF' },
-  bannerStrip: {
-    position: 'absolute', left: 0, right: 0, bottom: 0,
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    paddingHorizontal: 14, paddingVertical: 10, backgroundColor: 'rgba(255,255,255,0.86)',
-  },
-  bannerLabel: { alignSelf: 'flex-start', backgroundColor: MK.primary, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
-  bannerLabelText: { fontSize: 11, fontWeight: '700', color: '#fff' },
-  bannerTitle: { flex: 1, fontFamily: FONT.kr, fontSize: 16, color: MK.ink },
-  slideRow: { flex: 1, flexDirection: 'row', alignItems: 'center' },
-  slideTitle: { fontFamily: FONT.kr, fontSize: 20, lineHeight: 26, color: MK.ink },
-  slideImg: { width: 150, height: 160, marginTop: 30 },
-  dots: { position: 'absolute', top: 10, right: 10, flexDirection: 'row', gap: 5, paddingHorizontal: 8, height: 22, alignItems: 'center', borderRadius: 11, backgroundColor: 'rgba(255,255,255,0.85)' },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#B9B2D8' },
-  dotOn: { width: 14, backgroundColor: MK.primary },
+  banner: { marginHorizontal: 18, height: 210, borderRadius: 20, overflow: 'hidden', backgroundColor: '#BFE3FF' },
+  bannerImg: { position: 'absolute', top: 0, right: 0, height: 210, width: 210 * (1080 / 527) },
+  bannerFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 140 },
+  bannerText: { position: 'absolute', left: 18, right: 18, bottom: 16, gap: 6 },
+  bannerTag: { alignSelf: 'flex-start', fontSize: 11, fontWeight: '800', color: INK, backgroundColor: '#FFE08A', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, overflow: 'hidden' },
+  bannerTitle: { fontSize: 20, fontWeight: '800', lineHeight: 27, color: '#FFFFFF' },
+  bannerMeta: { fontSize: 12, color: 'rgba(255,255,255,0.8)' },
 
-  ticker: { overflow: 'hidden', paddingTop: 8, backgroundColor: 'rgba(255,255,255,0.85)', borderTopWidth: 1, borderTopColor: MK.line },
-  tickerItem: { flexDirection: 'row', alignItems: 'center', gap: 8, marginRight: 28 },
-  tickerTag: { backgroundColor: MK.primary, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 },
-  tickerTagText: { fontSize: 11, fontWeight: '700', color: '#fff' },
-  tickerText: { fontSize: 12.5, fontWeight: '600', color: MK.primary },
+  menuGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 12, rowGap: 14 },
+  menu: { width: '25%', alignItems: 'center', gap: 7 },
+  menuIcon: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  menuLabel: { fontSize: 12, fontWeight: '700', color: '#3A3552' },
+
+  section: { paddingHorizontal: 18, gap: 12 },
+  sectionHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  sectionTitle: { fontSize: 18, fontWeight: '800', color: INK },
+  more: { fontSize: 13, color: FAINT },
+  empty: { fontSize: 13.5, color: FAINT, paddingVertical: 10 },
+
+  hotRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rank: { width: 22, fontFamily: FONT.en, fontSize: 18 },
+  hotTitle: { flexShrink: 1, fontSize: 15, fontWeight: '700', color: INK },
+  meta: { fontSize: 12, color: FAINT },
+  thumb: { width: 48, height: 48, borderRadius: 12 },
+
+  comicThumb: { height: 150, borderRadius: 16, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' },
+  newTag: { position: 'absolute', top: 8, left: 8, fontSize: 11, fontWeight: '800', color: '#fff', backgroundColor: 'rgba(31,27,51,0.75)', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, overflow: 'hidden' },
+  comicTitle: { fontSize: 14, fontWeight: '700', color: INK },
+
+  balance: { marginHorizontal: 18, borderRadius: 20, backgroundColor: DEEP, padding: 20, gap: 14 },
+  balanceTag: { fontSize: 12, fontWeight: '800', color: '#FFE08A' },
+  balanceQ: { fontSize: 19, fontWeight: '800', color: '#FFFFFF', lineHeight: 26 },
+  balanceBtn: { flex: 1, minHeight: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 8 },
+  balanceBtnText: { fontSize: 15, fontWeight: '800', textAlign: 'center' },
+  balanceMine: { borderWidth: 3, borderColor: '#FFE08A' },
+  balanceNote: { fontSize: 12, color: 'rgba(255,255,255,0.7)' },
+
+  talkRow: { gap: 5, paddingVertical: 13, borderTopWidth: 1, borderTopColor: LINE },
+  talkCat: { fontSize: 11, fontWeight: '800', color: '#2F4F99', backgroundColor: '#E3ECFF', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, overflow: 'hidden' },
+  talkPreview: { fontSize: 13, color: SUB },
 });

@@ -7,7 +7,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
-import AnimatedBackground from '../../components/AnimatedBackground';
+import { StatusBar } from 'expo-status-bar';
 import { PixBox } from '../../components/pixel';
 import { supabase } from '../../services/supabase';
 import { AuthStackParamList } from '../../navigation/types';
@@ -109,11 +109,11 @@ export default function SignUpScreen() {
   if (success) {
     return (
       <View style={s.root}>
-        <AnimatedBackground soft />
+        <StatusBar style="light" />
         <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
           <View style={s.successWrap}>
             <PixBox deep bg="rgba(255,255,255,0.94)" style={s.successCard}>
-              <Text style={s.successIcon}>✉️</Text>
+              <Text style={s.successIcon}>메일함 확인!</Text>
               <Text style={s.successTitle}>이메일을 확인해주세요!</Text>
               <Text style={s.successDesc}>
                 {email}로 인증 메일을 보냈어요.{'\n'}
@@ -133,10 +133,10 @@ export default function SignUpScreen() {
   // ── 회원가입 폼 ──
   return (
     <View style={s.root}>
-      <AnimatedBackground soft />
+      <StatusBar style="light" />
       <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           style={s.kav}
         >
           <ScrollView
@@ -255,7 +255,7 @@ export default function SignUpScreen() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: PIX.skyBot },
+  root: { flex: 1, backgroundColor: '#2E2660' },
   safe: { flex: 1, backgroundColor: 'transparent' },
   kav: { flex: 1 },
   scroll: {
@@ -270,15 +270,14 @@ const s = StyleSheet.create({
   logoText: {
     fontFamily: FONT.pixEN,
     fontSize: 44,
-    color: PIX.purple,
+    color: '#FFFFFF',
     letterSpacing: 4,
   },
   logoSub: {
-    fontFamily: FONT.pixKR,
-    fontSize: 14,
-    color: PIX.ink,
+    fontSize: 15,
+    fontWeight: '700',
+    color: 'rgba(255,255,255,0.7)',
     marginTop: 6,
-    opacity: 0.7,
   },
 
   /* 카드 */
@@ -352,7 +351,6 @@ const s = StyleSheet.create({
   },
   linkText: {
     textAlign: 'center',
-    fontFamily: FONT.pixKR,
     fontSize: 13,
     color: PIX.ink,
     opacity: 0.7,
@@ -373,7 +371,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: 14,
   },
-  successIcon: { fontSize: 56 },
+  successIcon: { fontSize: 13, fontWeight: '800', letterSpacing: 2, color: '#FF6F91' },
   successTitle: {
     fontFamily: FONT.pixKR,
     fontSize: 18,

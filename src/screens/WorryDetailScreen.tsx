@@ -2,8 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import {
   View, Text, TouchableOpacity,
   ScrollView, TextInput, ActivityIndicator,
-  KeyboardAvoidingView, Platform, Alert,
-} from 'react-native';
+  KeyboardAvoidingView, Platform, } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -14,6 +13,8 @@ import { ReadHeader, Chip, AuthorRow, ReactionRow, CommentItem, readStyles as r 
 import { BOARD_SIG, CAT_COLORS } from '../styles/listScreen';
 import { showReportDialog } from '../utils/report';
 import { detailStyles as d } from '../styles/detailScreen';
+import { toast } from '../components/Toast';
+import { appAlert } from '../components/Dialog';
 
 type Nav   = StackNavigationProp<MainStackParamList>;
 type Route = RouteProp<MainStackParamList, 'WorryDetail'>;
@@ -74,11 +75,11 @@ export default function WorryDetailScreen() {
   }
 
   async function handleDelete() {
-    Alert.alert('글 삭제', '이 글을 정말 삭제하시겠습니까?', [
+    appAlert('글 삭제', '이 글을 정말 삭제하시겠습니까?', [
       { text: '취소', style: 'cancel' },
       { text: '삭제', style: 'destructive', onPress: async () => {
         const { data, error } = await supabase.rpc('admin_delete_post', { p_table: 'worries', p_id: params.id });
-        if (error) Alert.alert('삭제 실패', error.message);
+        if (error) toast('삭제하지 못했어요. 잠시 후 다시 해 주세요', 'error');
         else navigation.goBack();
       }},
     ]);
@@ -112,14 +113,14 @@ export default function WorryDetailScreen() {
     if (!commentText.trim() || !worry) return;
     setCommentLoading(true);
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { Alert.alert('로그인이 필요합니다.'); setCommentLoading(false); return; }
+    if (!user) { toast('로그인이 필요해요', 'error'); setCommentLoading(false); return; }
 
     const { error: dbErr } = await supabase.from('worry_comments').insert({
       worry_id: worry.id, author_id: user.id,
       content: commentText.trim(), is_anonymous: commentAnon,
     });
 
-    if (dbErr) { Alert.alert('댓글 등록 실패', dbErr.message); }
+    if (dbErr) { toast('댓글을 올리지 못했어요. 잠시 후 다시 해 주세요', 'error'); }
     else {
       setCommentText('');
       const { data: c } = await supabase.from('safe_worry_comments').select('*')
@@ -143,7 +144,7 @@ export default function WorryDetailScreen() {
         {!loading && error && <View style={d.center}><Text style={d.errorText}>{error}</Text></View>}
 
         {!loading && worry && (
-          <KeyboardAvoidingView style={d.kav} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+          <KeyboardAvoidingView style={d.kav} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
             <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}
               showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
               <View style={r.content}>
