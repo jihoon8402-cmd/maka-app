@@ -12,6 +12,7 @@ import {
   AdminLine, AdminQuiz, CATEGORY_COLOR, CATEGORY_LABEL, QuizCategory,
   addDays, adminApproveDay, adminDeleteDay, adminLineOf, adminSaveDay, adminWeek, formatDay, mondayOf,
 } from '../services/daily';
+import { KeyboardScrollView } from '../components/KeyboardView';
 
 const INK = '#2D2550', SUB = '#5E5780', FAINT = '#8A84A8', PURPLE = '#4B3F8C', SOFT = '#F4F1FF', LINEC = '#ECE8F7';
 const GREEN = '#146B47', GREEN_BG = '#E3F7EE', AMBER = '#8A4B0F', AMBER_BG = '#FFE7BF';
@@ -175,7 +176,7 @@ export default function LineAdminScreen() {
             <TouchableOpacity onPress={() => setDraft(null)} style={st.back} accessibilityLabel="뒤로"><Text style={st.backIcon}>‹</Text></TouchableOpacity>
             <Text style={st.headerTitle}>{formatDay(L.publish_date)}</Text>
           </View>
-          <ScrollView contentContainerStyle={{ padding: 18, gap: 8, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+          <KeyboardScrollView contentContainerStyle={{ padding: 18, gap: 8, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
             <Text style={st.group}>오늘의 한 줄 · 영어</Text>
             <TextInput style={st.input} value={L.en_sentence} onChangeText={t => setL({ en_sentence: t })} placeholder="Practice makes perfect." placeholderTextColor="#A9A4C2" />
             <TextInput style={st.input} value={L.en_meaning} onChangeText={t => setL({ en_meaning: t })} placeholder="뜻: 연습하면 완벽해진다." placeholderTextColor="#A9A4C2" />
@@ -244,7 +245,7 @@ export default function LineAdminScreen() {
                 {saving ? <ActivityIndicator color="#fff" size="small" /> : <Text style={[st.btnText, { color: '#fff' }]}>저장 (확인 대기)</Text>}
               </TouchableOpacity>
             </View>
-          </ScrollView>
+          </KeyboardScrollView>
         </SafeAreaView>
       </View>
     );
@@ -261,7 +262,7 @@ export default function LineAdminScreen() {
         <AdminTabs active="line" />
 
         {allowed === null ? <ActivityIndicator color={PURPLE} style={{ marginTop: 40 }} /> : (
-          <ScrollView contentContainerStyle={{ padding: 18, gap: 10, paddingBottom: 40 }}>
+          <KeyboardScrollView contentContainerStyle={{ padding: 18, gap: 10, paddingBottom: 40 }}>
             <View style={st.weekCard}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <TouchableOpacity style={st.arrow} onPress={() => { setOpen(null); setWeek(addDays(week, -7)); }} accessibilityLabel="이전 주"><Text style={st.arrowText}>‹</Text></TouchableOpacity>
@@ -345,7 +346,7 @@ export default function LineAdminScreen() {
               <Text style={st.bigBtnText}>남은 날 전체 확인</Text>
             </TouchableOpacity>
             <Text style={[st.note, { textAlign: 'center' }]}>'사실 확인 필요'(상식·역사) 문제는 하나씩 체크해야 확인돼요</Text>
-          </ScrollView>
+          </KeyboardScrollView>
         )}
       </SafeAreaView>
     </View>

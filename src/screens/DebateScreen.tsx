@@ -12,6 +12,7 @@ import {
   STANCE_LABEL, STANCE_COLOR, DEBATE_COLOR,
   fetchLatestTopic, fetchTopic, fetchSummary, fetchPosts, fetchPast, formatRange, isOpen,
 } from '../services/debate';
+import AnimatedBackground from '../components/AnimatedBackground';
 
 const PAGE = 20;
 
@@ -100,6 +101,7 @@ export default function DebateScreen({ navigation, route }: any) {
 
   return (
     <View style={[s.wrap, { paddingTop: insets.top }]}>
+      <AnimatedBackground soft />
       <View style={s.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
           <Text style={s.back}>‹</Text>
@@ -256,10 +258,10 @@ const s = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: MK.bg },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, height: 52 },
   back: { fontSize: 32, color: MK.ink, lineHeight: 34 },
-  headerTitle: { fontFamily: FONT.pixKR, fontSize: 20, color: MK.ink },
+  headerTitle: { fontWeight: '800', fontSize: 20, color: MK.ink },
 
   empty: { alignItems: 'center', marginTop: 80 },
-  emptyTitle: { fontFamily: FONT.pixKR, fontSize: 18, color: MK.ink },
+  emptyTitle: { fontWeight: '800', fontSize: 18, color: MK.ink },
   emptySub: { fontSize: 13, color: MK.faint, marginTop: 6 },
 
   topicBox: { margin: 16, marginTop: 4, padding: 20, borderRadius: 20, backgroundColor: DEBATE_COLOR },
@@ -267,7 +269,7 @@ const s = StyleSheet.create({
   topicDate: { fontSize: 12, color: 'rgba(255,255,255,0.75)' },
   state: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, backgroundColor: '#5FD3B0' },
   stateText: { fontSize: 11, fontWeight: '700', color: DEBATE_COLOR },
-  topic: { fontFamily: FONT.pixKR, fontSize: 22, lineHeight: 30, color: '#fff', marginTop: 12 },
+  topic: { fontWeight: '800', fontSize: 22, lineHeight: 30, color: '#fff', marginTop: 12 },
   desc: { fontSize: 13, lineHeight: 19, color: 'rgba(255,255,255,0.8)', marginTop: 8 },
   bar: { flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.2)' },
   barLabels: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
@@ -286,7 +288,7 @@ const s = StyleSheet.create({
   order: { fontSize: 13, color: MK.sub },
 
   section: { paddingHorizontal: 16, marginTop: 16 },
-  sectionTitle: { fontFamily: FONT.pixKR, fontSize: 16, color: MK.ink, marginBottom: 8 },
+  sectionTitle: { fontWeight: '800', fontSize: 16, color: MK.ink, marginBottom: 8 },
   none: { textAlign: 'center', color: MK.faint, marginVertical: 30 },
 
   post: { backgroundColor: '#fff', borderRadius: 16, padding: 14, marginBottom: 10 },

@@ -8,19 +8,22 @@ import { kstToday } from '../services/balance';
 import { fetchMyProfile } from '../services/profile';
 import { toast } from '../components/Toast';
 import { appAlert } from '../components/Dialog';
+import { KeyboardScrollView } from '../components/KeyboardView';
 
 const INK = '#1F1B33', FAINT = '#8A84A8', TEAL = '#134B5F';
 type Draft = { id?: string; start_date: string; end_date: string; topic: string; description: string };
 
-export function AdminTabs({ active }: { active: 'line' | 'balance' | 'debate' }) {
+export function AdminTabs({ active }: { active: 'line' | 'balance' | 'debate' | 'manga' | 'game' }) {
   const navigation = useNavigation<any>();
   const TABS = [
     { k: 'line' as const, label: '한 줄·퀴즈', route: 'LineAdmin' },
     { k: 'balance' as const, label: '밸런스', route: 'BalanceAdmin' },
     { k: 'debate' as const, label: '토론', route: 'DebateAdmin' },
+    { k: 'manga' as const, label: '만화', route: 'MangaUpload' },
+    { k: 'game' as const, label: '게임 소식', route: 'GameNewsPaste' },
   ];
   return (
-    <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 18, paddingBottom: 6 }}>
+    <KeyboardScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 18, paddingBottom: 6 }}>
       {TABS.map(t => {
         const on = t.k === active;
         return (
@@ -33,7 +36,7 @@ export function AdminTabs({ active }: { active: 'line' | 'balance' | 'debate' })
           </TouchableOpacity>
         );
       })}
-    </View>
+    </KeyboardScrollView>
   );
 }
 
@@ -111,7 +114,7 @@ export default function DebateAdminScreen() {
             <TouchableOpacity onPress={() => setDraft(null)} style={st.back} accessibilityLabel="뒤로"><Text style={st.backIcon}>‹</Text></TouchableOpacity>
             <Text style={st.headerTitle}>{draft.id ? '토론 수정' : '토론 추가'}</Text>
           </View>
-          <ScrollView contentContainerStyle={{ padding: 18, gap: 8, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+          <KeyboardScrollView contentContainerStyle={{ padding: 18, gap: 8, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
             <Text style={st.label}>기간 고르기 (수~목 · 토~일)</Text>
             <View style={st.chips}>
               {uniq.map(r => {
@@ -136,7 +139,7 @@ export default function DebateAdminScreen() {
                 {saving ? <ActivityIndicator color="#fff" size="small" /> : <Text style={[st.btnText, { color: '#fff' }]}>저장 (확인 대기)</Text>}
               </TouchableOpacity>
             </View>
-          </ScrollView>
+          </KeyboardScrollView>
         </SafeAreaView>
       </View>
     );
@@ -152,7 +155,7 @@ export default function DebateAdminScreen() {
         <AdminTabs active="debate" />
 
         {allowed === null ? <ActivityIndicator color={TEAL} style={{ marginTop: 40 }} /> : (
-          <ScrollView contentContainerStyle={{ padding: 18, gap: 12, paddingBottom: 40 }}>
+          <KeyboardScrollView contentContainerStyle={{ padding: 18, gap: 12, paddingBottom: 40 }}>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <View style={[st.bigBtn, { backgroundColor: '#ECE9F5', flex: 1 }]}><Text style={[st.bigBtnText, { color: FAINT }]}>AI로 만들기 (다음 단계)</Text></View>
               <TouchableOpacity style={[st.bigBtn, { backgroundColor: TEAL, paddingHorizontal: 18 }]} onPress={openNew}><Text style={st.bigBtnText}>+ 직접 추가</Text></TouchableOpacity>
@@ -181,7 +184,7 @@ export default function DebateAdminScreen() {
                 </View>
               );
             })}
-          </ScrollView>
+          </KeyboardScrollView>
         )}
       </SafeAreaView>
     </View>

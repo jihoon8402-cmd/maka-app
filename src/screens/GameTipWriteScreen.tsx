@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity,
-  TextInput, KeyboardAvoidingView, Platform,
+  TextInput, Platform,
   ScrollView, ActivityIndicator, Modal, FlatList,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,6 +12,8 @@ import { supabase } from '../services/supabase';
 import { checkContent } from '../utils/contentFilter';
 import { PIX, FONT } from '../theme/arcade';
 import { writeStyles } from '../styles/writeScreen';
+import { KeyboardView } from '../components/KeyboardView';
+import { NEWS_CATS, NewsCat } from '../services/gameNews';
 
 type Nav = StackNavigationProp<MainStackParamList>;
 
@@ -31,7 +33,8 @@ export default function GameTipWriteScreen() {
   const [gameName, setGameName]   = useState('');
   const [title, setTitle]         = useState('');
   const [content, setContent]     = useState('');
-  const [imageUrl, setImageUrl]   = useState('');
+  const [category, setCategory]   = useState<NewsCat>('tip');
+  const [summary, setSummary]     = useState<string[]>(['', '', '']);
   const [loading, setLoading]     = useState(false);
   const [error, setError]         = useState('');
   const [showPicker, setShowPicker] = useState(false);
@@ -64,7 +67,8 @@ export default function GameTipWriteScreen() {
       game_name: gameName.trim(),
       title: title.trim(),
       content: content.trim(),
-      image_url: imageUrl.trim() || null,
+      category,
+      summary: summary.map(x => x.trim()).filter(Boolean),
       author_id: user.id,
       is_official: official,
     });
@@ -97,8 +101,7 @@ export default function GameTipWriteScreen() {
           </TouchableOpacity>
         </View>
 
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        <KeyboardView
           style={styles.kav}>
           <ScrollView
             contentContainerStyle={styles.scroll}
@@ -122,6 +125,19 @@ export default function GameTipWriteScreen() {
               </TouchableOpacity>
             </View>
 
+            {/* 종류 */}
+            <View style={styles.field}>
+              <Text style={styles.label}>종류 <Text style={styles.required}>*</Text></Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {NEWS_CATS.map(c => (
+                  <TouchableOpacity key={c.key} onPress={() => setCategory(c.key)}
+                    style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, backgroundColor: c.bg, borderWidth: 2, borderColor: category === c.key ? c.ink : 'transparent' }}>
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: c.ink }}>{c.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+
             {/* 제목 */}
             <View style={styles.field}>
               <Text style={styles.label}>제목 <Text style={styles.required}>*</Text></Text>
@@ -137,12 +153,22 @@ export default function GameTipWriteScreen() {
               <Text style={styles.counter}>{title.length}/60</Text>
             </View>
 
+            {/* 한눈에 요약 */}
+            <View style={styles.field}>
+              <Text style={styles.label}>한눈에 요약 <Text style={styles.optional}>(3줄, 초등학생도 이것만 읽고 알 수 있게)</Text></Text>
+              {summary.map((v, i) => (
+                <TextInput key={i} style={[styles.input, { marginTop: i ? 6 : 0 }]} value={v} maxLength={50}
+                  onChangeText={t => setSummary(summary.map((x, j) => j === i ? t : x))}
+                  placeholder={['언제까지: 12월 31일까지', '어떻게: 매일 접속해서 미션 하기', '받는 것: 한정 모자 + 배지'][i]} placeholderTextColor={MIN_SUB} />
+              ))}
+            </View>
+
             {/* 본문 */}
             <View style={styles.field}>
               <Text style={styles.label}>본문 <Text style={styles.required}>*</Text></Text>
               <TextInput
                 style={styles.textarea}
-                placeholder="팁 내용을 자세히 작성해주세요"
+                placeholder={"본문을 써 주세요.\n## 로 시작하는 줄은 소제목이 돼요 (예: ## 1. 첫째 날 할 일)\n**굵게** 쓰면 굵은 글씨"}
                 placeholderTextColor={MIN_SUB}
                 value={content}
                 onChangeText={t => { setContent(t); setError(''); }}
@@ -153,23 +179,8 @@ export default function GameTipWriteScreen() {
               <Text style={styles.counter}>{content.length}/2000</Text>
             </View>
 
-            {/* 이미지 URL */}
-            <View style={styles.field}>
-              <Text style={styles.label}>이미지 URL <Text style={styles.optional}>(선택)</Text></Text>
-              <TextInput
-                style={styles.input}
-                placeholder="https://..."
-                placeholderTextColor={MIN_SUB}
-                value={imageUrl}
-                onChangeText={setImageUrl}
-                autoCapitalize="none"
-                keyboardType="url"
-                returnKeyType="done"
-              />
-            </View>
-
           </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardView>
 
       </SafeAreaView>
 

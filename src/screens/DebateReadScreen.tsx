@@ -1,7 +1,7 @@
 // 토론 글 읽기: 입장·제목·본문 → 공감 → 댓글(댓글 쓴 사람 입장 표시)
 import React, { useCallback, useState } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, KeyboardAvoidingView, Platform,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Platform,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,6 +15,7 @@ import {
 } from '../services/debate';
 import { StanceTag } from './DebateScreen';
 import { appAlert } from '../components/Dialog';
+import { KeyboardView } from '../components/KeyboardView';
 
 function dateText(iso: string) {
   const d = new Date(iso);
@@ -104,9 +105,8 @@ export default function DebateReadScreen({ navigation, route }: any) {
   };
 
   return (
-    <KeyboardAvoidingView
+    <KeyboardView
       style={[s.wrap, { paddingTop: insets.top }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={s.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
@@ -172,7 +172,7 @@ export default function DebateReadScreen({ navigation, route }: any) {
           </View>
         </>
       )}
-    </KeyboardAvoidingView>
+    </KeyboardView>
   );
 }
 
@@ -194,7 +194,7 @@ const s = StyleSheet.create({
   likeText: { fontSize: 15, fontWeight: '700', color: MK.pinkInk },
   likeHint: { fontSize: 11, color: MK.faint, textAlign: 'center', marginTop: 8 },
 
-  cTitle: { fontFamily: FONT.pixKR, fontSize: 16, color: MK.ink, marginBottom: 6 },
+  cTitle: { fontWeight: '800', fontSize: 16, color: MK.ink, marginBottom: 6 },
   cNone: { color: MK.faint, marginVertical: 14 },
   comment: { paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: MK.line },
   cTop: { flexDirection: 'row', alignItems: 'center', gap: 6 },

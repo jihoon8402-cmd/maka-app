@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
-  StyleSheet, KeyboardAvoidingView, Platform,
+  StyleSheet, Platform,
   ActivityIndicator, ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import { PixBox } from '../../components/pixel';
 import { supabase } from '../../services/supabase';
 import { AuthStackParamList } from '../../navigation/types';
 import { PIX, FONT } from '../../theme/arcade';
+import { KeyboardView } from '../../components/KeyboardView';
 
 type Nav = StackNavigationProp<AuthStackParamList, 'SignUp'>;
 
@@ -42,6 +43,7 @@ function toKoreanError(msg: string): string {
 }
 
 export default function SignUpScreen() {
+  const scrollRef = React.useRef<ScrollView>(null);
   const navigation = useNavigation<Nav>();
 
   const [email, setEmail]                     = useState('');
@@ -135,11 +137,10 @@ export default function SignUpScreen() {
     <View style={s.root}>
       <StatusBar style="light" />
       <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        <KeyboardView
           style={s.kav}
         >
-          <ScrollView
+          <ScrollView ref={scrollRef}
             contentContainerStyle={s.scroll}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
@@ -169,6 +170,7 @@ export default function SignUpScreen() {
                   onChangeText={t => { setEmail(t); setError(''); }}
                   autoCapitalize="none"
                   keyboardType="email-address"
+                  autoComplete="email" textContentType="username"
                   returnKeyType="next"
                 />
               </View>
@@ -178,6 +180,7 @@ export default function SignUpScreen() {
                   placeholder="비밀번호 (6자 이상)"
                   placeholderTextColor="#8A84A8"
                   value={password}
+                  autoComplete="new-password" textContentType="newPassword"
                   onChangeText={t => { setPassword(t); setError(''); }}
                   secureTextEntry
                   returnKeyType="next"
@@ -189,6 +192,7 @@ export default function SignUpScreen() {
                   placeholder="비밀번호 확인"
                   placeholderTextColor="#8A84A8"
                   value={passwordConfirm}
+                  autoComplete="new-password" textContentType="newPassword"
                   onChangeText={t => { setPasswordConfirm(t); setError(''); }}
                   secureTextEntry
                   returnKeyType="next"
@@ -248,7 +252,7 @@ export default function SignUpScreen() {
               </TouchableOpacity>
             </PixBox>
           </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardView>
       </SafeAreaView>
     </View>
   );

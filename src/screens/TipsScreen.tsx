@@ -7,6 +7,7 @@ import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
 import AnimatedBackground from '../components/AnimatedBackground';
 import { listStyles as s, LIST_COLORS, CAT_COLORS, chipInk } from '../styles/listScreen';
+import { KeyboardScrollView } from '../components/KeyboardView';
 
 type Nav = StackNavigationProp<MainStackParamList>;
 const CC = CAT_COLORS.tip;
@@ -101,13 +102,14 @@ export default function TipsScreen() {
             <Text style={s.backIcon}>‹</Text>
           </TouchableOpacity>
           <Text style={s.headerTitle}>상식 · 꿀팁</Text>
+          {isAdmin && <TouchableOpacity onPress={() => navigation.navigate('TipWrite')} style={s.writeBtn}><Text style={s.writeText}>+ 쓰기</Text></TouchableOpacity>}
         </View>
         <View style={s.searchWrap}>
           <TextInput style={s.searchInput} placeholder="궁금한 걸 찾아봐요" placeholderTextColor={LIST_COLORS.meta}
             value={search} onChangeText={setSearch} returnKeyType="search" />
         </View>
         <View style={s.tabWrap}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabScroll}>
+          <KeyboardScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabScroll}>
             {CATS.map(c => (
               <TouchableOpacity key={c}
                 style={[s.tab, cat === c && { backgroundColor: CC[c] ?? CC['전체'], borderColor: CC[c] ?? CC['전체'] }]}
@@ -115,7 +117,7 @@ export default function TipsScreen() {
                 <Text style={[s.tabText, cat === c && s.tabTextActive]}>{c}</Text>
               </TouchableOpacity>
             ))}
-          </ScrollView>
+          </KeyboardScrollView>
         </View>
         {loading && <View style={s.center}><ActivityIndicator size="large" color={LIST_COLORS.ink} /></View>}
         {!loading && error && <View style={s.center}><Text style={s.errorText}>{error}</Text></View>}
@@ -126,11 +128,6 @@ export default function TipsScreen() {
           <FlatList data={filtered} keyExtractor={i => i.id} renderItem={renderItem}
             contentContainerStyle={s.list} showsVerticalScrollIndicator={false}
             onRefresh={fetchTips} refreshing={loading} />
-        )}
-        {isAdmin && (
-          <TouchableOpacity style={s.fab} activeOpacity={0.85} onPress={() => navigation.navigate('TipWrite')}>
-            <Text style={s.fabText}>+</Text>
-          </TouchableOpacity>
         )}
       </SafeAreaView>
     </View>

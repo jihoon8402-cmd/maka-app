@@ -39,6 +39,9 @@ import DebateAdminScreen      from '../screens/DebateAdminScreen';
 import LineScreen             from '../screens/LineScreen';
 import QuizScreen             from '../screens/QuizScreen';
 import LineAdminScreen        from '../screens/LineAdminScreen';
+import MangaUploadScreen      from '../screens/MangaUploadScreen';
+import GameNewsPasteScreen    from '../screens/GameNewsPasteScreen';
+import BookMonthAdminScreen   from '../screens/BookMonthAdminScreen';
 
 const Auth = createStackNavigator<AuthStackParamList>();
 const Main = createStackNavigator<MainStackParamList>();
@@ -93,6 +96,9 @@ function MainNavigator() {
       <Main.Screen name="Line"         component={LineScreen} />
       <Main.Screen name="Quiz"         component={QuizScreen} />
       <Main.Screen name="LineAdmin"    component={LineAdminScreen} />
+      <Main.Screen name="MangaUpload"  component={MangaUploadScreen} />
+      <Main.Screen name="GameNewsPaste" component={GameNewsPasteScreen} />
+      <Main.Screen name="BookMonthAdmin" component={BookMonthAdminScreen} />
     </Main.Navigator>
   );
 }

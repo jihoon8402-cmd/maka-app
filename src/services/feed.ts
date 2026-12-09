@@ -32,7 +32,7 @@ export async function fetchTopIssue() {
 }
 
 export async function fetchComics(limit = 6) {
-  const { data } = await supabase.from('mangas').select('id, title, thumbnail_url').order('created_at', { ascending: false }).limit(limit);
+  const { data } = await supabase.from('mangas').select('id, title, thumbnail_url').order('publish_at', { ascending: false }).limit(limit);
   return (data ?? []) as { id: string; title: string; thumbnail_url: string | null }[];
 }
 

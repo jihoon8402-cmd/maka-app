@@ -17,7 +17,7 @@ const SHIFT = 200;            // 한 사이클 이동 거리 (글자 한 묶음 
 const OPACITY = 0.27;         // 진하기 (높일수록 진함)
 const DURATION = 14000;       // 한 사이클 14초
 
-// soft: 게시판처럼 글을 읽는 화면에서는 글씨를 더 흐리게
+// soft: 게시판 목록 화면용 — 흰 바탕 위에 아주 흐리게 (읽기·쓰기 화면엔 넣지 않음)
 export default function AnimatedBackground({ soft }: { bgColor?: string; textColor?: string; soft?: boolean }) {
   const anim = useRef(new Animated.Value(0)).current;
 
@@ -34,7 +34,7 @@ export default function AnimatedBackground({ soft }: { bgColor?: string; textCol
 
   return (
     <View style={styles.bg} pointerEvents="none">
-      <View style={[styles.rotator, { opacity: soft ? 0.14 : OPACITY }]}>
+      <View style={[styles.rotator, { opacity: soft ? 0.08 : OPACITY }]}>
         {Array.from({ length: ROWS }).map((_, i) => (
           <Animated.Text
             key={i}

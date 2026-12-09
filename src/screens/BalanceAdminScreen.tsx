@@ -8,6 +8,7 @@ import { fetchMyProfile } from '../services/profile';
 import { AdminTabs } from './DebateAdminScreen';
 import { toast } from '../components/Toast';
 import { appAlert } from '../components/Dialog';
+import { KeyboardScrollView } from '../components/KeyboardView';
 
 const INK = '#1F1B33', FAINT = '#8A84A8', PURPLE = '#4B3F8C', DEEP = '#2E2660';
 type Draft = { id?: string; publish_date: string; question: string; option_a: string; option_b: string };
@@ -82,7 +83,7 @@ export default function BalanceAdminScreen() {
             <TouchableOpacity onPress={() => setDraft(null)} style={st.back} accessibilityLabel="뒤로"><Text style={st.backIcon}>‹</Text></TouchableOpacity>
             <Text style={st.headerTitle}>{draft.id ? '질문 수정' : '질문 추가'}</Text>
           </View>
-          <ScrollView contentContainerStyle={{ padding: 18, gap: 8, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+          <KeyboardScrollView contentContainerStyle={{ padding: 18, gap: 8, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
             <Text style={st.label}>날짜 고르기 (월 · 화 · 금)</Text>
             <View style={st.chips}>
               {dates.map(d => {
@@ -109,7 +110,7 @@ export default function BalanceAdminScreen() {
                 {saving ? <ActivityIndicator color="#fff" size="small" /> : <Text style={[st.btnText, { color: '#fff' }]}>저장 (확인 대기)</Text>}
               </TouchableOpacity>
             </View>
-          </ScrollView>
+          </KeyboardScrollView>
         </SafeAreaView>
       </View>
     );
@@ -126,7 +127,7 @@ export default function BalanceAdminScreen() {
         <AdminTabs active="balance" />
 
         {allowed === null ? <ActivityIndicator color={PURPLE} style={{ marginTop: 40 }} /> : (
-          <ScrollView contentContainerStyle={{ padding: 18, gap: 12, paddingBottom: 40 }}>
+          <KeyboardScrollView contentContainerStyle={{ padding: 18, gap: 12, paddingBottom: 40 }}>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <View style={[st.bigBtn, { backgroundColor: '#ECE9F5', flex: 1 }]}><Text style={[st.bigBtnText, { color: FAINT }]}>AI로 만들기 (다음 단계)</Text></View>
               <TouchableOpacity style={[st.bigBtn, { backgroundColor: DEEP, paddingHorizontal: 18 }]} onPress={openNew}><Text style={st.bigBtnText}>+ 직접 추가</Text></TouchableOpacity>
@@ -158,7 +159,7 @@ export default function BalanceAdminScreen() {
                 </View>
               );
             })}
-          </ScrollView>
+          </KeyboardScrollView>
         )}
       </SafeAreaView>
 

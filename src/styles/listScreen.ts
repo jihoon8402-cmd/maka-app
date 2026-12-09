@@ -56,46 +56,45 @@ export function chipInk(hex: string): string {
 }
 
 export const listStyles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: MK.bg },
+  root: { flex: 1, backgroundColor: '#FFFFFF' },
   safe: { flex: 1 },
 
   /* ── 헤더: 반투명 흰색 + 둥근 뒤로가기 ── */
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.85)',
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(75,63,140,0.08)',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    gap: 8,
+    backgroundColor: 'transparent',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    gap: 4,
   },
   backBox: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#F1EEFF',
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
   },
   backIcon: {
-    fontSize: 28,
-    lineHeight: 30,
-    marginTop: -2,
-    color: MK.primary,
+    fontSize: 32,
+    lineHeight: 34,
+    marginTop: -3,
+    color: '#1F1B33',
   },
   headerTitle: {
-    fontFamily: FONT.kr,
-    fontSize: 20,
-    color: MK.ink,
+    fontSize: 18,
+    fontWeight: '800' as const,
+    color: '#1F1B33',
     flex: 1,
   },
+  writeBtn: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, backgroundColor: '#1F1B33' },
+  writeText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' as const },
   headerRight: { width: 40 },
 
   /* ── 검색창 ── */
-  searchWrap: { paddingHorizontal: 16, paddingTop: 10 },
+  searchWrap: { paddingHorizontal: 18, paddingTop: 2 },
   searchInput: {
-    height: 44, borderRadius: 22, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#E4DFF5',
+    height: 44, borderRadius: 14, backgroundColor: '#F4F2FA', borderWidth: 0, borderColor: 'transparent',
     paddingHorizontal: 16, fontSize: 14.5, color: MK.ink,
   },
 
@@ -104,7 +103,7 @@ export const listStyles = StyleSheet.create({
     paddingVertical: 10,
   },
   tabScroll: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     gap: 8,
@@ -112,9 +111,9 @@ export const listStyles = StyleSheet.create({
   tab: {
     flexShrink: 0,
     paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.9)',
+    paddingVertical: 8,
+    borderRadius: 16,
+    backgroundColor: '#F4F2FA',
     borderWidth: 1.5,
     borderColor: 'transparent',
     borderBottomWidth: 1.5,
@@ -133,21 +132,20 @@ export const listStyles = StyleSheet.create({
   /* ── 상태 ── */
   center: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 10 },
   errorText: { fontSize: 14, fontWeight: '600' as const, color: MK.danger },
-  emptyText: { fontFamily: FONT.kr, fontSize: 18, color: MK.ink },
+  emptyText: { fontSize: 16, fontWeight: '800' as const, color: MK.ink },
   emptySubText: { fontSize: 13, color: MK.sub },
 
   /* ── 리스트 ── */
-  list: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 100, gap: 10 },
+  list: { paddingHorizontal: 18, paddingTop: 4, paddingBottom: 100, gap: 0 },
 
   /* ── 글 카드: 둥근 흰 카드 (카테고리 색은 말머리 칩으로만) ── */
   item: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    paddingRight: 16,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    borderBottomWidth: 1,
+    borderBottomColor: '#EFEDF5',
     paddingVertical: 14,
-    paddingLeft: 16,
+    paddingHorizontal: 2,
     gap: 6,
-    ...SHADOW,
   },
   row1: {
     flexDirection: 'row' as const,
@@ -167,7 +165,7 @@ export const listStyles = StyleSheet.create({
   itemTitle: {
     flex: 1,
     fontSize: 15.5,
-    fontWeight: '700' as const,
+    fontWeight: '800' as const,
     color: MK.ink,
   },
   /* 본문 미리보기 한 줄 */

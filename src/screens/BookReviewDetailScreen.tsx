@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   View, Text, TouchableOpacity,
   ScrollView, TextInput, ActivityIndicator,
-  KeyboardAvoidingView, Platform, } from 'react-native';
+  Platform, } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -15,6 +15,7 @@ import { showReportDialog } from '../utils/report';
 import { detailStyles as d } from '../styles/detailScreen';
 import { toast } from '../components/Toast';
 import { appAlert } from '../components/Dialog';
+import { KeyboardView } from '../components/KeyboardView';
 
 type Nav   = StackNavigationProp<MainStackParamList>;
 type Route = RouteProp<MainStackParamList, 'BookReviewDetail'>;
@@ -132,7 +133,7 @@ export default function BookReviewDetailScreen() {
         {loading && <View style={d.center}><ActivityIndicator size="large" color="#4B3F8C" /></View>}
 
         {!loading && review && (
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={d.kav}>
+          <KeyboardView style={d.kav}>
             <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}
               showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
               <View style={r.content}>
@@ -167,7 +168,7 @@ export default function BookReviewDetailScreen() {
                 {submitting ? <ActivityIndicator size="small" color="#fff" /> : <Text style={d.inputSendText}>등록</Text>}
               </TouchableOpacity>
             </View>
-          </KeyboardAvoidingView>
+          </KeyboardView>
         )}
       </SafeAreaView>
     </View>

@@ -1,15 +1,15 @@
 import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity,
-  TextInput, KeyboardAvoidingView, Platform,
+  TextInput, Platform,
   ScrollView, ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { supabase } from '../services/supabase';
-import AnimatedBackground from '../components/AnimatedBackground';
 import { checkContent } from '../utils/contentFilter';
 import { writeStyles } from '../styles/writeScreen';
+import { KeyboardView } from '../components/KeyboardView';
 
 const CATEGORIES = ['아무말', '학교생활', '친구관계', '가족', '공부', '기타'] as const;
 
@@ -57,7 +57,6 @@ export default function WorryWriteScreen() {
 
   return (
     <View style={styles.root}>
-      <AnimatedBackground />
 
       <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
 
@@ -79,8 +78,7 @@ export default function WorryWriteScreen() {
           </TouchableOpacity>
         </View>
 
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        <KeyboardView
           style={styles.kav}
         >
           <ScrollView
@@ -172,7 +170,7 @@ export default function WorryWriteScreen() {
             </View>
 
           </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardView>
 
       </SafeAreaView>
     </View>

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
-  StyleSheet, KeyboardAvoidingView, Platform,
+  StyleSheet, Platform,
   ActivityIndicator, ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import Svg, { Path, Rect, Circle } from 'react-native-svg';
 import { supabase } from '../../services/supabase';
 import { AuthStackParamList } from '../../navigation/types';
 import { MK, FONT, SHADOW } from '../../theme/arcade';
+import { KeyboardView, useKeyboardHeight } from '../../components/KeyboardView';
 
 type Nav = StackNavigationProp<AuthStackParamList, 'Login'>;
 
@@ -23,6 +24,9 @@ function toKoreanError(msg: string): string {
 }
 
 export default function LoginScreen() {
+  const scrollRef = React.useRef<ScrollView>(null);
+  const kbH = useKeyboardHeight();
+  React.useEffect(() => { if (kbH > 0) setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50); }, [kbH]);
   const navigation = useNavigation<Nav>();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -48,8 +52,8 @@ export default function LoginScreen() {
   return (
     <View style={s.root}>
       <StatusBar style="light" />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled"
+      <KeyboardView style={{ flex: 1 }}>
+        <ScrollView ref={scrollRef} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false} bounces={false}>
 
           {/* ── 위: 로고 + 소개 (진한 보라) ── */}
@@ -69,14 +73,16 @@ export default function LoginScreen() {
             <View style={s.field}>
               <TextInput style={s.input} placeholder="example@email.com" placeholderTextColor="#A9A4C2"
                 value={email} onChangeText={t => { setEmail(t); setError(''); }}
-                autoCapitalize="none" keyboardType="email-address" returnKeyType="next" />
+                autoCapitalize="none" keyboardType="email-address" returnKeyType="next"
+                autoComplete="email" textContentType="username" importantForAutofill="yes" />
             </View>
 
             <Text style={s.label}>비밀번호</Text>
             <View style={s.field}>
               <TextInput style={s.input} placeholder="비밀번호 입력" placeholderTextColor="#A9A4C2"
                 value={password} onChangeText={t => { setPassword(t); setError(''); }}
-                secureTextEntry={!showPw} returnKeyType="done" onSubmitEditing={handleLogin} />
+                secureTextEntry={!showPw} returnKeyType="done" onSubmitEditing={handleLogin}
+                autoComplete="password" textContentType="password" importantForAutofill="yes" />
               <TouchableOpacity onPress={() => setShowPw(v => !v)} style={s.eye}
                 accessibilityLabel={showPw ? '비밀번호 숨기기' : '비밀번호 보기'}>
                 <Svg width={20} height={20} viewBox="0 0 24 24">
@@ -99,7 +105,7 @@ export default function LoginScreen() {
             <Text style={s.foot}>만 14세 이상만 가입할 수 있어요</Text>
           </SafeAreaView>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardView>
     </View>
   );
 }

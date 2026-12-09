@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Alert,
-  KeyboardAvoidingView, Platform,
+  Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MK, FONT } from '../theme/arcade';
@@ -13,6 +13,7 @@ import {
   DebateTopic, Stance, STANCE_LABEL, STANCE_COLOR, DEBATE_COLOR,
   fetchTopic, fetchMyPost, savePost, isOpen, effLen, DEBATE_MIN, DEBATE_POINT_LEN,
 } from '../services/debate';
+import { KeyboardView } from '../components/KeyboardView';
 
 const MIN = DEBATE_MIN, MAX = 1000;
 
@@ -73,9 +74,8 @@ export default function DebateWriteScreen({ navigation, route }: any) {
   const closed = !topic || !isOpen(topic);
 
   return (
-    <KeyboardAvoidingView
+    <KeyboardView
       style={[s.wrap, { paddingTop: insets.top }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={s.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12}>
@@ -147,7 +147,7 @@ export default function DebateWriteScreen({ navigation, route }: any) {
           </Text>
         </ScrollView>
       )}
-    </KeyboardAvoidingView>
+    </KeyboardView>
   );
 }
 
@@ -155,13 +155,13 @@ const s = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: '#fff' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, height: 52, borderBottomWidth: 1, borderBottomColor: MK.line },
   cancel: { fontSize: 15, color: MK.sub },
-  headerTitle: { fontFamily: FONT.pixKR, fontSize: 17, color: MK.ink },
+  headerTitle: { fontWeight: '800', fontSize: 17, color: MK.ink },
   done: { fontSize: 15, fontWeight: '800', color: DEBATE_COLOR },
   closed: { textAlign: 'center', color: MK.faint, marginTop: 60 },
 
   topicBox: { backgroundColor: DEBATE_COLOR, borderRadius: 16, padding: 16 },
   topicLabel: { fontSize: 11, color: 'rgba(255,255,255,0.7)' },
-  topic: { fontFamily: FONT.pixKR, fontSize: 17, lineHeight: 24, color: '#fff', marginTop: 4 },
+  topic: { fontWeight: '800', fontSize: 17, lineHeight: 24, color: '#fff', marginTop: 4 },
 
   label: { fontSize: 13, fontWeight: '700', color: MK.sub, marginTop: 22, marginBottom: 8 },
   stanceRow: { flexDirection: 'row', gap: 8 },

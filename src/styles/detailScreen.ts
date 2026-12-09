@@ -51,7 +51,7 @@ export const detailStyles = StyleSheet.create({
     color: MK.primary,
   },
   headerTitle: {
-    fontFamily: FONT.kr,
+    fontWeight: '800',
     fontSize: 19,
     color: MK.ink,
     flex: 1,
@@ -68,13 +68,13 @@ export const detailStyles = StyleSheet.create({
 
   /* ── 제목 ── */
   title: {
-    fontFamily: FONT.kr,
+    fontWeight: '800',
     fontSize: 22,
     color: MIN_INK,
     lineHeight: 30,
   },
   titleSerif: {
-    fontFamily: FONT.kr,
+    fontWeight: '800',
     fontSize: 22,
     color: MIN_INK,
     lineHeight: 30,
@@ -136,7 +136,7 @@ export const detailStyles = StyleSheet.create({
   /* ── 댓글 섹션 ── */
   cmtSection: { marginTop: 30 },
   cmtHeader: {
-    fontFamily: FONT.kr,
+    fontWeight: '800',
     fontSize: 16,
     color: MIN_INK,
     marginBottom: 12,
@@ -250,7 +250,7 @@ export const detailStyles = StyleSheet.create({
     minWidth: 52,
   },
   inputSendText: {
-    fontFamily: FONT.kr,
+    fontWeight: '800',
     fontSize: 14,
     color: '#FFFFFF',
   },
@@ -269,7 +269,7 @@ export const detailStyles = StyleSheet.create({
     borderColor: MIN_LINE,
   },
   anonToggleText: {
-    fontFamily: FONT.kr,
+    fontWeight: '800',
     fontSize: 12,
     color: '#FFFFFF',
   },

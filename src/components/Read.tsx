@@ -111,21 +111,21 @@ export function CommentItem({ name, date, content }: { name?: string | null; dat
 export const readStyles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#FFFFFF' },
   content: { paddingHorizontal: 22, paddingTop: 20, paddingBottom: 40 },
-  title: { fontFamily: FONT.kr, fontSize: 25, lineHeight: 34, color: MK.ink, marginTop: 10 },
+  title: { fontSize: 22, fontWeight: '800', lineHeight: 31, color: MK.ink, marginTop: 10 },
   sub: { fontSize: 14.5, lineHeight: 21, color: MK.sub, marginTop: 6 },
   body: { fontSize: 16.5, lineHeight: 29, color: '#2E2A40', marginTop: 22 },
   image: { width: '100%', aspectRatio: 4 / 3, borderRadius: 18, marginTop: 18, backgroundColor: '#F1EEFF' },
   cmtSection: { backgroundColor: '#F7F5FD', paddingHorizontal: 22, paddingTop: 20, paddingBottom: 30, gap: 16, flexGrow: 1 },
-  cmtHeader: { fontFamily: FONT.kr, fontSize: 18, color: MK.ink },
+  cmtHeader: { fontSize: 16, fontWeight: '800', color: MK.ink },
   cmtEmpty: { fontSize: 13.5, color: MK.sub, textAlign: 'center', paddingVertical: 16 },
 });
 
 const st = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: '#FFFFFF' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#EFEDF5' },
   back: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   backIcon: { fontSize: 32, lineHeight: 34, marginTop: -3, color: MK.ink },
   boardDot: { width: 10, height: 10, borderRadius: 5 },
-  board: { fontFamily: FONT.kr, fontSize: 17, color: MK.sub },
+  board: { fontSize: 15, fontWeight: '700', color: MK.sub },
   chip: { alignSelf: 'flex-start', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 },
   chipText: { fontSize: 12, fontWeight: '700' },
   author: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 16 },

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity,
-  TextInput, KeyboardAvoidingView, Platform,
+  TextInput, Platform,
   ScrollView, ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -11,6 +11,7 @@ import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
 import { checkContent } from '../utils/contentFilter';
 import { writeStyles } from '../styles/writeScreen';
+import { KeyboardView } from '../components/KeyboardView';
 
 type Nav = StackNavigationProp<MainStackParamList>;
 
@@ -59,7 +60,7 @@ export default function BookReviewWriteScreen() {
           </TouchableOpacity>
         </View>
 
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <KeyboardView style={{ flex: 1 }}>
           <ScrollView contentContainerStyle={styles.scroll}
             keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
 
@@ -102,7 +103,7 @@ export default function BookReviewWriteScreen() {
             </View>
 
           </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardView>
       </SafeAreaView>
     </View>
   );

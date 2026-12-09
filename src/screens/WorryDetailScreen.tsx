@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import {
   View, Text, TouchableOpacity,
   ScrollView, TextInput, ActivityIndicator,
-  KeyboardAvoidingView, Platform, } from 'react-native';
+  Platform, } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -15,6 +15,7 @@ import { showReportDialog } from '../utils/report';
 import { detailStyles as d } from '../styles/detailScreen';
 import { toast } from '../components/Toast';
 import { appAlert } from '../components/Dialog';
+import { KeyboardView } from '../components/KeyboardView';
 
 type Nav   = StackNavigationProp<MainStackParamList>;
 type Route = RouteProp<MainStackParamList, 'WorryDetail'>;
@@ -144,7 +145,7 @@ export default function WorryDetailScreen() {
         {!loading && error && <View style={d.center}><Text style={d.errorText}>{error}</Text></View>}
 
         {!loading && worry && (
-          <KeyboardAvoidingView style={d.kav} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <KeyboardView style={d.kav}>
             <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}
               showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
               <View style={r.content}>
@@ -178,7 +179,7 @@ export default function WorryDetailScreen() {
                 {commentLoading ? <ActivityIndicator size="small" color="#fff" /> : <Text style={d.inputSendText}>등록</Text>}
               </TouchableOpacity>
             </View>
-          </KeyboardAvoidingView>
+          </KeyboardView>
         )}
       </SafeAreaView>
     </View>

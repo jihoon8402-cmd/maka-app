@@ -14,6 +14,7 @@ import { BADGES, TIER_STYLE, BadgeTier, badgeName } from '../theme/badges';
 import { checkContent } from '../utils/contentFilter';
 import { toast } from '../components/Toast';
 import { appAlert } from '../components/Dialog';
+import { KeyboardScrollView, KeyboardView } from '../components/KeyboardView';
 
 // ── 내가 쓴 글 ──
 const POST_TABS = ['전체', '자유 이야기', '독후감', '상식·꿀팁'] as const;
@@ -261,7 +262,7 @@ export default function ProfileScreen() {
           <Text style={st.headerTitle}>마이</Text>
         </View>
 
-        <ScrollView contentContainerStyle={st.scroll} showsVerticalScrollIndicator={false}>
+        <KeyboardScrollView contentContainerStyle={st.scroll} showsVerticalScrollIndicator={false}>
           {loading && <View style={st.center}><ActivityIndicator size="large" color={MK.primary} /></View>}
           {!loading && error && <View style={st.center}><Text style={st.errorText}>{error}</Text></View>}
 
@@ -341,14 +342,14 @@ export default function ProfileScreen() {
               {/* 내가 쓴 글 */}
               <View style={st.card}>
                 <Text style={st.cardTitle}>내가 쓴 글</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 10 }}>
+                <KeyboardScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 10 }}>
                   {POST_TABS.map(tab => (
                     <TouchableOpacity key={tab} onPress={() => setPostTab(tab)}
                       style={[st.postTab, postTab === tab && st.postTabOn]}>
                       <Text style={[st.postTabText, postTab === tab && st.postTabTextOn]}>{tab}</Text>
                     </TouchableOpacity>
                   ))}
-                </ScrollView>
+                </KeyboardScrollView>
                 {postsLoading && <ActivityIndicator size="small" color={MK.primary} style={{ paddingVertical: 16 }} />}
                 {!postsLoading && filteredPosts.length === 0 && <Text style={st.empty}>아직 쓴 글이 없어요</Text>}
                 {!postsLoading && filteredPosts.map(post => (
@@ -375,12 +376,12 @@ export default function ProfileScreen() {
               </TouchableOpacity>
             </>
           )}
-        </ScrollView>
+        </KeyboardScrollView>
       </SafeAreaView>
 
       {/* 닉네임 바꾸기 */}
       <Modal visible={nickEdit} transparent animationType="fade" onRequestClose={() => setNickEdit(false)}>
-        <View style={st.overlay}>
+        <KeyboardView style={st.overlay}>
           <View style={st.sheet}>
             <Text style={st.cardTitle}>닉네임 바꾸기</Text>
             <TextInput value={nickDraft} onChangeText={setNickDraft} maxLength={10} autoFocus
@@ -393,7 +394,7 @@ export default function ProfileScreen() {
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+        </KeyboardView>
       </Modal>
 
       {/* 캐릭터 고르기 */}
@@ -430,8 +431,7 @@ const cal = StyleSheet.create({
     marginBottom: 10,
   },
   title: {
-    fontFamily: FONT.kr,
-    fontSize: 16,
+        fontSize: 16,
     fontWeight: '900',
     color: MK.ink,
   },
@@ -506,13 +506,13 @@ const cal = StyleSheet.create({
 const st = StyleSheet.create({
   root: { flex: 1, backgroundColor: MK.bg },
   header: { paddingHorizontal: 20, paddingVertical: 14, backgroundColor: 'rgba(255,255,255,0.85)', borderBottomWidth: 1, borderBottomColor: MK.line },
-  headerTitle: { fontFamily: FONT.kr, fontSize: 22, color: MK.ink },
+  headerTitle: { fontWeight: '800', fontSize: 22, color: MK.ink },
   scroll: { padding: 16, gap: 12, paddingBottom: 40 },
   center: { paddingVertical: 80, alignItems: 'center' },
   errorText: { fontSize: 14, fontWeight: '700', color: MK.danger },
 
   card: { backgroundColor: '#fff', borderRadius: 22, padding: 16, ...SHADOW },
-  cardTitle: { fontFamily: FONT.kr, fontSize: 18, color: MK.ink },
+  cardTitle: { fontWeight: '800', fontSize: 18, color: MK.ink },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   hint: { fontSize: 12, color: MK.sub },
 
@@ -521,7 +521,7 @@ const st = StyleSheet.create({
   avatarImg: { width: 72, height: 72 },
   avatarEdit: { position: 'absolute', bottom: -4, backgroundColor: MK.primary, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   avatarEditText: { fontSize: 10, fontWeight: '700', color: '#fff' },
-  nickname: { fontFamily: FONT.kr, fontSize: 22, color: MK.ink, flexShrink: 1 },
+  nickname: { fontWeight: '800', fontSize: 22, color: MK.ink, flexShrink: 1 },
   nickRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   nickPen: { fontSize: 16, color: MK.faint },
   nickInput: { height: 50, borderRadius: 14, borderWidth: 1.5, borderColor: '#E4DFF5', backgroundColor: '#FAF9FF', paddingHorizontal: 14, fontSize: 16, color: MK.ink },
@@ -529,20 +529,20 @@ const st = StyleSheet.create({
   repBadgeText: { fontSize: 12, fontWeight: '700', color: '#6B4A00' },
   pillRow: { flexDirection: 'row', gap: 6 },
   pill: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 3 },
-  pillText: { fontFamily: FONT.kr, fontSize: 14 },
+  pillText: { fontWeight: '800', fontSize: 14 },
 
   ghostBtn: { height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: '#F1EEFF', justifyContent: 'center' },
   ghostBtnText: { fontSize: 12, fontWeight: '700', color: MK.primary },
   mainBtn: { height: 36, paddingHorizontal: 14, borderRadius: 18, backgroundColor: MK.pink, justifyContent: 'center', minWidth: 96, alignItems: 'center' },
   mainBtnDone: { backgroundColor: '#C9C2E6' },
-  mainBtnText: { fontFamily: FONT.kr, fontSize: 14, color: '#fff' },
+  mainBtnText: { fontWeight: '800', fontSize: 14, color: '#fff' },
 
   badgeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   badgeTile: { width: '31.5%', alignItems: 'center', gap: 3, paddingVertical: 10, borderRadius: 16, borderWidth: 2, borderColor: '#EFEBF8', backgroundColor: '#fff' },
   badgeTileOn: { borderColor: MK.primary, backgroundColor: '#F4F1FF' },
   medal: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   medalStar: { fontSize: 22 },
-  badgeName: { fontFamily: FONT.kr, fontSize: 13, color: MK.ink },
+  badgeName: { fontWeight: '800', fontSize: 13, color: MK.ink },
   badgeTier: { fontSize: 11, fontWeight: '700' },
 
   postTab: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: '#F4F1FF' },

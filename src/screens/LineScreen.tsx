@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FONT } from '../theme/arcade';
 import { kstToday } from '../services/balance';
 import { DailyLine, fetchLine, fetchPastLines, fetchQuizToday, fetchTodayLine, formatDay } from '../services/daily';
+import AnimatedBackground from '../components/AnimatedBackground';
 
 const BG = '#FFF8EC', INK = '#2B2118', SUB = '#6B5A49', FAINT = '#9C8064', BROWN = '#8A4B0F', AMBER = '#C77A1E', CHIP = '#FFF3DF';
 
@@ -30,6 +31,7 @@ export default function LineScreen({ navigation, route }: any) {
 
   return (
     <View style={[st.root, { paddingTop: insets.top }]}>
+      <AnimatedBackground soft />
       <View style={st.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={12} accessibilityLabel="뒤로"><Text style={st.back}>‹</Text></TouchableOpacity>
         <Text style={st.headerTitle}>{lineId ? '지난 한 줄' : '오늘의 한 줄'}</Text>

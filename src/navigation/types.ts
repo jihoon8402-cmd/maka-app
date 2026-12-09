@@ -37,6 +37,9 @@ export type MainStackParamList = {
   Line: { id?: string } | undefined;
   Quiz: undefined;
   LineAdmin: undefined;
+  MangaUpload: undefined;
+  GameNewsPaste: undefined;
+  BookMonthAdmin: undefined;
 };
 
 // CardGrid 하위 호환용

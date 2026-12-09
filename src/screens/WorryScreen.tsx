@@ -7,6 +7,7 @@ import { MainStackParamList } from '../navigation/types';
 import { supabase } from '../services/supabase';
 import AnimatedBackground from '../components/AnimatedBackground';
 import { listStyles as s, LIST_COLORS, CAT_COLORS, chipInk } from '../styles/listScreen';
+import { KeyboardScrollView } from '../components/KeyboardView';
 
 type Nav = StackNavigationProp<MainStackParamList>;
 const CC = CAT_COLORS.worry;
@@ -95,13 +96,14 @@ export default function WorryScreen() {
             <Text style={s.backIcon}>‹</Text>
           </TouchableOpacity>
           <Text style={s.headerTitle}>자유 이야기</Text>
+          <TouchableOpacity onPress={() => navigation.navigate('WorryWrite')} style={s.writeBtn}><Text style={s.writeText}>+ 쓰기</Text></TouchableOpacity>
         </View>
         <View style={s.searchWrap}>
           <TextInput style={s.searchInput} placeholder="제목이나 내용으로 찾기" placeholderTextColor={LIST_COLORS.meta}
             value={search} onChangeText={setSearch} returnKeyType="search" />
         </View>
         <View style={s.tabWrap}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabScroll}>
+          <KeyboardScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.tabScroll}>
             {CATEGORIES.map(cat => (
               <TouchableOpacity key={cat}
                 style={[s.tab, activeTab === cat && { backgroundColor: CC[cat] ?? CC['전체'], borderColor: CC[cat] ?? CC['전체'] }]}
@@ -109,7 +111,7 @@ export default function WorryScreen() {
                 <Text style={[s.tabText, activeTab === cat && s.tabTextActive]}>{cat}</Text>
               </TouchableOpacity>
             ))}
-          </ScrollView>
+          </KeyboardScrollView>
         </View>
         {loading && <View style={s.center}><ActivityIndicator size="large" color={LIST_COLORS.ink} /></View>}
         {!loading && error && <View style={s.center}><Text style={s.errorText}>{error}</Text></View>}
@@ -121,10 +123,6 @@ export default function WorryScreen() {
             contentContainerStyle={s.list} showsVerticalScrollIndicator={false}
             onRefresh={fetchWorries} refreshing={loading} />
         )}
-        <TouchableOpacity style={s.fab} activeOpacity={0.85}
-          onPress={() => navigation.navigate('WorryWrite')}>
-          <Text style={s.fabText}>+</Text>
-        </TouchableOpacity>
       </SafeAreaView>
     </View>
   );

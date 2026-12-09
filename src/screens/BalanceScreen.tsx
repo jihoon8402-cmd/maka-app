@@ -1,7 +1,7 @@
 // 밸런스 게임 — 오늘 질문(또는 지난 질문) 보기 · 투표 · 이유 한 줄
 import React, { useCallback, useState } from 'react';
 import {
-  ActivityIndicator, KeyboardAvoidingView, NativeScrollEvent, NativeSyntheticEvent, Platform,
+  ActivityIndicator, NativeScrollEvent, NativeSyntheticEvent, Platform,
   ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -19,6 +19,8 @@ import { showReportDialog } from '../utils/report';
 import { FONT } from '../theme/arcade';
 import { toast } from '../components/Toast';
 import { appAlert } from '../components/Dialog';
+import { KeyboardView } from '../components/KeyboardView';
+import AnimatedBackground from '../components/AnimatedBackground';
 
 type Nav = StackNavigationProp<MainStackParamList>;
 const INK = '#1F1B33', SUB = '#6B6585', FAINT = '#8A84A8', LINE = '#EFEDF5', PURPLE = '#4B3F8C', DEEP = '#2E2660', PINK = '#FF8FA8';
@@ -134,6 +136,7 @@ export default function BalanceScreen() {
 
   return (
     <View style={st.root}>
+      <AnimatedBackground soft />
       <StatusBar style="dark" />
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
         <View style={st.header}>
@@ -150,7 +153,7 @@ export default function BalanceScreen() {
         )}
 
         {!loading && q && (
-          <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <KeyboardView style={{ flex: 1 }}>
             <ScrollView contentContainerStyle={{ paddingBottom: 30 }} onScroll={onScroll} scrollEventThrottle={300} keyboardShouldPersistTaps="handled">
               {/* 질문 카드 */}
               <View style={st.card}>
@@ -241,7 +244,7 @@ export default function BalanceScreen() {
                 </View>
               )}
             </ScrollView>
-          </KeyboardAvoidingView>
+          </KeyboardView>
         )}
       </SafeAreaView>
     </View>
